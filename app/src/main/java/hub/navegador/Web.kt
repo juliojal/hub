@@ -91,7 +91,7 @@ private val BLOQUEADOS = hashSetOf(
 
 fun bloqueado(host: String?): Boolean {
     var h = host ?: return false
-    while (true) { if (h in BLOQUEADOS) return true; val i = h.indexOf('.'); if (i < 0) return false; h = h.substring(i + 1) }
+    while (true) { if (h in BLOQUEADOS || Bloqueio.contem(h)) return true; val i = h.indexOf('.'); if (i < 0) return false; h = h.substring(i + 1) }
 }
 
 private val VAZIO get() = android.webkit.WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
@@ -111,3 +111,12 @@ fun limparUrl(u: String): String {
 
 // Esconde banners de cookies/consentimento comuns só com CSS (não clica em nada: nenhuma escolha é feita pelo usuário).
 const val SEM_COOKIES = """(function(){if(document.getElementById('__hubck'))return;var s=document.createElement('style');s.id='__hubck';s.textContent='#onetrust-consent-sdk,#onetrust-banner-sdk,#CybotCookiebotDialog,#cookie-law-info-bar,.cc-window,.cookie-notice,#cookie-notice,.cookie-banner,#cookie-banner,.cookieconsent,#cookieConsent,.qc-cmp2-container,#qc-cmp2-container,.fc-consent-root,#didomi-host,.truste_box_overlay,#truste-consent-track,.cmpboxBG,#cmpbox,#usercentrics-root,.osano-cm-window,#sp_message_container,[id^=sp_message_container]{display:none!important}html,body{overflow:auto!important}';(document.head||document.documentElement).appendChild(s)})()"""
+
+// Link para app externo (intent:, market:, tel: ...): só abre com toque do usuário e nunca mira componente interno.
+fun Activity.abrirExterno(u: String) {
+    runCatching {
+        val i = if (u.startsWith("intent:")) Intent.parseUri(u, Intent.URI_INTENT_SCHEME).apply { component = null; selector = null; addCategory(Intent.CATEGORY_BROWSABLE) }
+                else Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u)).addCategory(Intent.CATEGORY_BROWSABLE)
+        startActivity(i)
+    }
+}

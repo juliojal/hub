@@ -42,6 +42,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(estado: Bundle?) {
         super.onCreate(estado)
+        Bloqueio.iniciar(applicationContext)
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -95,6 +96,14 @@ class MainActivity : Activity() {
                 }
                 override fun shouldInterceptRequest(v: WebView, req: android.webkit.WebResourceRequest) = respostaBloqueio(req)
                 override fun shouldOverrideUrlLoading(v: WebView, req: android.webkit.WebResourceRequest): Boolean {
+                    val esquema = req.url.scheme?.lowercase()
+                    // Pop-ups ruins: redirecionar a página para domínio de anúncio, ou abrir app externo sem toque do usuário.
+                    if (req.isForMainFrame && bloqueado(req.url.host)) return true
+                    if (esquema != "http" && esquema != "https") {
+                        if (esquema in setOf("about", "data", "javascript", "blob")) return false
+                        if (req.hasGesture()) abrirExterno(req.url.toString())
+                        return true
+                    }
                     val u = req.url.toString(); val l = limparUrl(u)
                     if (l != u && req.isForMainFrame) { v.loadUrl(l); return true }
                     return false

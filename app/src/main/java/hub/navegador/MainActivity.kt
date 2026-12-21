@@ -22,6 +22,9 @@ class MainActivity : Activity() {
     private lateinit var ia: View
     private lateinit var raiz: FrameLayout
     private var telaCheia: View? = null
+    private var arquivos: android.webkit.ValueCallback<Array<android.net.Uri>>? = null
+    private var carregando = false
+    private var detectada: String? = null
     private lateinit var titulo: android.widget.TextView
     private lateinit var inicio: android.widget.ScrollView
     private lateinit var botao: Button
@@ -50,6 +53,13 @@ class MainActivity : Activity() {
                     window.insetsController?.hide(android.view.WindowInsets.Type.systemBars())
                     requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 }
+                override fun onShowFileChooser(w: WebView, cb: android.webkit.ValueCallback<Array<android.net.Uri>>, p: FileChooserParams): Boolean {
+                    arquivos?.onReceiveValue(null); arquivos = cb
+                    return runCatching { startActivityForResult(p.createIntent(), 7); true }.getOrElse { arquivos = null; false }
+                }
+                override fun onPermissionRequest(r: android.webkit.PermissionRequest) = runOnUiThread { pedirPermissao(r) }
+                override fun onGeolocationPermissionsShowPrompt(origem: String, cb: android.webkit.GeolocationPermissions.Callback) =
+                    perguntar(android.net.Uri.parse(origem).host, "sua localização", arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) { cb.invoke(origem, it, false) }
                 override fun onHideCustomView() {
                     telaCheia?.let(raiz::removeView); telaCheia = null; raiz.fitsSystemWindows = true; ia.visibility = View.VISIBLE; atualizarCasa()
                     window.insetsController?.show(android.view.WindowInsets.Type.systemBars())
@@ -58,17 +68,39 @@ class MainActivity : Activity() {
             }
             webViewClient = object : WebViewClient() {
                 var erro = false // página principal respondeu 4xx/5xx: não procura episódios nela
-                override fun onPageStarted(v: WebView, url: String, f: android.graphics.Bitmap?) { resultado = null; erro = false }
+                override fun onPageStarted(v: WebView, url: String, f: android.graphics.Bitmap?) { resultado = null; erro = false; carregando = true }
+                override fun onReceivedError(v: WebView, req: android.webkit.WebResourceRequest, err: android.webkit.WebResourceError) {
+                    if (req.isForMainFrame) { erro = true; v.telaErro(req.url.toString(), "Não foi possível abrir a página", "Verifique sua conexão ou se o endereço está certo. (" + err.description + ")") }
+                }
+                // Nunca ignora certificado inválido: cancela e explica (exigência da Play Store).
+                override fun onReceivedSslError(v: WebView, h: android.webkit.SslErrorHandler, e: android.net.http.SslError) {
+                    h.cancel()
+                    if (e.url == v.url || e.url == v.originalUrl) { erro = true; v.telaErro(e.url, "Conexão não segura", "O certificado deste site é inválido. Por segurança, o Hub não abriu a página.") }
+                }
+                // Renderizador caiu (falta de memória etc.): reabre o app na mesma página em vez de fechar.
+                override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean {
+                    val u = v.url; (v.parent as? android.view.ViewGroup)?.removeView(v); v.destroy()
+                    startActivity(android.content.Intent(this@MainActivity, MainActivity::class.java).setData(u?.let(android.net.Uri::parse))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                    finish(); return true
+                }
+                // Sites SPA trocam de episódio com pushState, sem recarregar: roda o detector de novo.
+                override fun doUpdateVisitedHistory(v: WebView, url: String, reload: Boolean) {
+                    if (carregando || url == detectada) return
+                    resultado = null
+                    v.postDelayed({ if (v.url == url && !carregando) { v.evaluateJavascript("window.__episodios=null", null); detectar(v) } }, 900)
+                }
                 override fun onReceivedHttpError(v: WebView, req: android.webkit.WebResourceRequest, resp: android.webkit.WebResourceResponse) {
                     if (req.isForMainFrame && resp.statusCode >= 400) erro = true
                 }
                 override fun onPageFinished(v: WebView, url: String) {
                     titulo.text = v.title?.takeIf { it.isNotBlank() } ?: url
+                    carregando = false
                     if (erro) return
-                    // onPageFinished pode disparar mais de uma vez: roda o detector só uma vez por página.
-                    v.evaluateJavascript("if(!window.__episodios){$detector\n;window.__episodios.then(r=>Hub.resultado(r?JSON.stringify(r):''),()=>Hub.resultado(''))}", null)
+                    detectar(v)
                 }
             }
+            setDownloadListener { url, ua, disp, mime, _ -> baixar(url, ua, disp, mime) }
         }
         botao = Button(this).apply {
             isAllCaps = false; setTextColor(android.graphics.Color.WHITE); elevation = 12f
@@ -102,9 +134,24 @@ class MainActivity : Activity() {
         web.requestFocus() // sem teclado aberto ao iniciar
         when {
             estado != null -> { web.restoreState(estado); if (estado.getBoolean("inicio")) mostrarInicio() else { inicio.visibility = View.GONE; atualizarCasa() } }
-            intent?.dataString != null -> abrir(intent.dataString!!)
+            entrada(intent) != null -> abrir(entrada(intent)!!)
             else -> mostrarInicio()
         }
+    }
+
+    // onPageFinished pode disparar mais de uma vez: roda o detector só uma vez por página.
+    private fun detectar(v: WebView) {
+        detectada = v.url
+        v.evaluateJavascript("if(!window.__episodios){$detector\n;window.__episodios.then(r=>Hub.resultado(r?JSON.stringify(r):''),()=>Hub.resultado(''))}", null)
+    }
+
+    override fun onActivityResult(req: Int, res: Int, data: android.content.Intent?) {
+        if (req == 7) { arquivos?.onReceiveValue(android.webkit.WebChromeClient.FileChooserParams.parseResult(res, data)); arquivos = null }
+        else super.onActivityResult(req, res, data)
+    }
+
+    override fun onRequestPermissionsResult(req: Int, perms: Array<String>, res: IntArray) {
+        if (req == 8) { pendente?.invoke(res.isNotEmpty() && res.all { it == android.content.pm.PackageManager.PERMISSION_GRANTED }); pendente = null }
     }
 
     private fun mostrarBotao() {
@@ -240,7 +287,7 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(i: android.content.Intent) {
         super.onNewIntent(i)
-        if (i.action == INICIO) escolher(i.getStringExtra("opcao") ?: "Início") else i.dataString?.let(::abrir)
+        if (i.action == INICIO) escolher(i.getStringExtra("opcao") ?: "Início") else entrada(i)?.let(::abrir)
     }
 
     private fun abrir(t: String) {

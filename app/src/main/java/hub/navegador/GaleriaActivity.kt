@@ -33,12 +33,7 @@ class GaleriaActivity : Activity() {
         val info = r.optJSONObject("info")
 
         val capa = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(0xFF222222.toInt()) }
-        // Capa pode vir relativa ("/img/x.jpg"): resolve contra a página.
-        info?.optString("capa")?.takeIf { it.isNotBlank() }?.let { c -> runCatching { URL(URL(atual), c) }.getOrNull() }?.let { u ->
-            val ua = android.webkit.WebSettings.getDefaultUserAgent(this)
-            // Sites com proteção recusam download sem cabeçalhos de navegador.
-            thread { runCatching { u.openConnection().apply { setRequestProperty("User-Agent", ua); setRequestProperty("Referer", atual); android.webkit.CookieManager.getInstance().getCookie(u.toString())?.let { setRequestProperty("Cookie", it) } }.getInputStream().use(BitmapFactory::decodeStream) }.getOrNull()?.let { b -> runOnUiThread { capa.setImageBitmap(b) } } }
-        }
+        carregarCapa(info?.optString("capa"), atual, capa)
         val serie = JSONObject().put("titulo", info?.optString("titulo") ?: "").put("capa", info?.optString("capa") ?: "").put("url", atual ?: "")
         val estrela = TextView(this).apply {
             textSize = 26f; setTextColor(cor); setPadding(dp(16), dp(8), dp(16), 0)
@@ -124,4 +119,12 @@ class GaleriaActivity : Activity() {
             finish()
         }
     }
+}
+
+// Capa pode vir relativa ("/img/x.jpg"): resolve contra a página. Sites com proteção
+// recusam download sem cabeçalhos de navegador.
+fun carregarCapa(capa: String?, pagina: String?, img: ImageView) {
+    val u = capa?.takeIf { it.isNotBlank() }?.let { c -> runCatching { URL(URL(pagina), c) }.getOrNull() } ?: return
+    val ua = android.webkit.WebSettings.getDefaultUserAgent(img.context)
+    thread { runCatching { u.openConnection().apply { setRequestProperty("User-Agent", ua); setRequestProperty("Referer", pagina); android.webkit.CookieManager.getInstance().getCookie(u.toString())?.let { setRequestProperty("Cookie", it) } }.getInputStream().use(BitmapFactory::decodeStream) }.getOrNull()?.let { b -> img.post { img.setImageBitmap(b) } } }
 }

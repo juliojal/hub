@@ -15,10 +15,11 @@ import android.widget.LinearLayout
 import android.view.Gravity
 import android.view.View
 
-// Passo 1: navegador mínimo (barra de endereço + WebView), sem AndroidX para ficar leve.
+// Tela inicial (hub) + página web com botão home; sem AndroidX para ficar leve.
 class MainActivity : Activity() {
     private lateinit var web: WebView
-    private lateinit var barra: EditText
+    private lateinit var titulo: android.widget.TextView
+    private lateinit var inicio: android.widget.ScrollView
     private lateinit var botao: Button
     private val detector by lazy { assets.open("detector.js").bufferedReader().readText() }
     var resultado: JSONObject? = null // último resultado do detector
@@ -34,11 +35,6 @@ class MainActivity : Activity() {
 
     override fun onCreate(estado: Bundle?) {
         super.onCreate(estado)
-        barra = EditText(this).apply {
-            setSingleLine(); setSelectAllOnFocus(true); hint = "Endereço ou busca"
-            imeOptions = EditorInfo.IME_ACTION_GO
-            setOnEditorActionListener { _, _, _ -> abrir(text.toString()); true }
-        }
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -50,7 +46,7 @@ class MainActivity : Activity() {
                     if (req.isForMainFrame && resp.statusCode >= 400) erro = true
                 }
                 override fun onPageFinished(v: WebView, url: String) {
-                    barra.setText(url)
+                    titulo.text = v.title?.takeIf { it.isNotBlank() } ?: url
                     if (erro) return
                     // onPageFinished pode disparar mais de uma vez: roda o detector só uma vez por página.
                     v.evaluateJavascript("if(!window.__episodios){$detector\n;window.__episodios.then(r=>Hub.resultado(r?JSON.stringify(r):''),()=>Hub.resultado(''))}", null)
@@ -65,17 +61,28 @@ class MainActivity : Activity() {
             addView(web, FrameLayout.LayoutParams(-1, -1))
             addView(botao, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, 32, 48) })
         }
-        val menu = Button(this).apply { text = "☰"; textSize = 20f; background = null; setOnClickListener { abrirMenu() } }
-        setContentView(LinearLayout(this).apply {
+        val casa = Button(this).apply { text = "⌂"; textSize = 22f; background = null; setTextColor(android.graphics.Color.WHITE); setOnClickListener { mostrarInicio() } }
+        titulo = android.widget.TextView(this).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; setTextColor(android.graphics.Color.WHITE); textSize = 15f }
+        inicio = android.widget.ScrollView(this).apply { setBackgroundColor(FUNDO) }
+        val topo = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(FUNDO)
+            addView(casa, LinearLayout.LayoutParams(dp(48), dp(48))); addView(titulo, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        val pagina = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            addView(topo, LinearLayout.LayoutParams(-1, -2)); addView(area, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        setContentView(FrameLayout(this).apply {
             fitsSystemWindows = true // Android 15 desenha atrás das barras do sistema
-            addView(LinearLayout(this@MainActivity).apply {
-                addView(barra, LinearLayout.LayoutParams(0, -2, 1f)); addView(menu, LinearLayout.LayoutParams(-2, -2))
-            }, LinearLayout.LayoutParams(-1, -2))
-            addView(area, LinearLayout.LayoutParams(-1, 0, 1f))
+            setBackgroundColor(FUNDO)
+            addView(pagina, FrameLayout.LayoutParams(-1, -1)); addView(inicio, FrameLayout.LayoutParams(-1, -1))
         })
         web.requestFocus() // sem teclado aberto ao iniciar
-        if (estado != null) web.restoreState(estado) else abrir(intent?.dataString ?: "https://duckduckgo.com")
+        when {
+            estado != null -> { web.restoreState(estado); if (estado.getBoolean("inicio")) mostrarInicio() else inicio.visibility = View.GONE }
+            intent?.dataString != null -> abrir(intent.dataString!!)
+            else -> mostrarInicio()
+        }
     }
 
     private fun mostrarBotao() {
@@ -106,13 +113,46 @@ class MainActivity : Activity() {
         return null
     }
 
-    // Menu: continuar assistindo + favoritos.
-    private fun abrirMenu() {
-        val fav = Guardado.lista(this, "favoritos"); val hist = Guardado.lista(this, "historico")
-        val itens = fav.map { "★ " + it.optString("titulo") } + hist.map { "▶ " + it.optString("titulo") + " — T" + it.opt("temporada") + " ep " + numTxt(it.opt("n")) }
-        val urls = fav.map { it.optString("url") } + hist.map { it.optString("url") }
-        android.app.AlertDialog.Builder(this).setTitle(if (itens.isEmpty()) "Nada salvo ainda" else "Favoritos e histórico")
-            .setItems(itens.toTypedArray()) { _, i -> abrir(urls[i]) }.show()
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun texto(t: String, tam: Float, cor: Int = android.graphics.Color.WHITE) = android.widget.TextView(this).apply { text = t; textSize = tam; setTextColor(cor) }
+
+    // Tela inicial do app: busca + continuar assistindo + favoritos (nada de sites fixos).
+    private fun mostrarInicio() {
+        val busca = EditText(this).apply {
+            setSingleLine(); hint = "Buscar anime ou colar link"; setTextColor(android.graphics.Color.WHITE); setHintTextColor(0xFF888888.toInt())
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF2A2A2A.toInt()); cornerRadius = dp(24).toFloat() }
+            setPadding(dp(18), dp(12), dp(18), dp(12)); imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setOnEditorActionListener { _, _, _ -> if (text.isNotBlank()) abrir(text.toString()); true }
+        }
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(20), dp(16), dp(24))
+            addView(texto("Hub", 30f).apply { setTypeface(typeface, android.graphics.Typeface.BOLD) })
+            addView(busca, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+        }
+        val hist = Guardado.lista(this, "historico"); val fav = Guardado.lista(this, "favoritos")
+        secao(col, "Continuar assistindo", hist) { "T" + it.opt("temporada") + " · ep " + numTxt(it.opt("n")) }
+        secao(col, "Favoritos", fav) { "" }
+        if (hist.isEmpty() && fav.isEmpty()) col.addView(texto("Busque um anime e abra um episódio: o Hub monta a lista de episódios e guarda aqui o que você assistiu.", 14f, 0xFFAAAAAA.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(32) })
+        inicio.removeAllViews(); inicio.addView(col); inicio.visibility = View.VISIBLE
+    }
+
+    private fun secao(col: LinearLayout, nome: String, itens: List<JSONObject>, sub: (JSONObject) -> String) {
+        if (itens.isEmpty()) return
+        col.addView(texto(nome, 18f).apply { setTypeface(typeface, android.graphics.Typeface.BOLD) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(28); bottomMargin = dp(10) })
+        val fila = LinearLayout(this)
+        for (it in itens) fila.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val img = android.widget.ImageView(context).apply {
+                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; clipToOutline = true
+                background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF2A2A2A.toInt()); cornerRadius = dp(10).toFloat() }
+            }
+            carregarCapa(it.optString("capa"), it.optString("url"), img)
+            addView(img, LinearLayout.LayoutParams(-1, dp(160)))
+            addView(texto(it.optString("titulo"), 13f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
+            sub(it).takeIf { s -> s.isNotEmpty() }?.let { s -> addView(texto(s, 12f, 0xFFAAAAAA.toInt())) }
+            setOnClickListener { _ -> abrir(it.optString("url")) }
+        }, LinearLayout.LayoutParams(dp(112), -2).apply { marginEnd = dp(12) })
+        col.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(fila) })
     }
 
     private fun abrirGaleria() {
@@ -125,6 +165,7 @@ class MainActivity : Activity() {
 
     private fun abrir(t: String) {
         val s = t.trim()
+        inicio.visibility = View.GONE
         web.loadUrl(when {
             s.startsWith("http://") || s.startsWith("https://") -> s
             s.contains('.') && !s.contains(' ') -> "https://$s"
@@ -132,12 +173,17 @@ class MainActivity : Activity() {
         })
     }
 
-    override fun onSaveInstanceState(s: Bundle) { super.onSaveInstanceState(s); web.saveState(s) }
+    override fun onSaveInstanceState(s: Bundle) { super.onSaveInstanceState(s); web.saveState(s); s.putBoolean("inicio", inicio.visibility == View.VISIBLE) }
 
     override fun onKeyDown(code: Int, e: KeyEvent): Boolean {
-        if (code == KeyEvent.KEYCODE_BACK && web.canGoBack()) { web.goBack(); return true }
+        if (code == KeyEvent.KEYCODE_BACK && inicio.visibility != View.VISIBLE) {
+            if (web.canGoBack()) web.goBack() else mostrarInicio()
+            return true
+        }
         return super.onKeyDown(code, e)
     }
 }
+
+const val FUNDO = 0xFF141414.toInt()
 
 fun numTxt(n: Any?) = (n as? Number)?.let { if (it.toDouble() % 1 == 0.0) it.toLong().toString() else it.toString() } ?: (n?.toString() ?: "")

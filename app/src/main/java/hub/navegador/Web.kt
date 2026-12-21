@@ -78,3 +78,36 @@ fun WebView.telaErro(url: String, titulo: String, detalhe: String) {
 // Link compartilhado por outro app: URL direta ou a primeira URL dentro do texto (senão vira busca).
 fun entrada(i: Intent?): String? = i?.dataString ?: if (i?.action == Intent.ACTION_SEND)
     i.getStringExtra(Intent.EXTRA_TEXT)?.let { t -> Regex("https?://\\S+").find(t)?.value ?: t.takeIf { it.isNotBlank() } } else null
+
+// Bloqueador leve: domínios de anúncio/rastreio conhecidos. Checa o host e seus domínios-pai (a.b.doubleclick.net).
+// shortcut: lista fixa pequena, trocar por lista EasyList baixada se o usuário pedir bloqueio mais forte.
+private val BLOQUEADOS = hashSetOf(
+    "doubleclick.net", "googlesyndication.com", "googleadservices.com", "google-analytics.com", "googletagmanager.com",
+    "googletagservices.com", "adservice.google.com", "amazon-adsystem.com", "adnxs.com", "criteo.com", "criteo.net",
+    "taboola.com", "outbrain.com", "scorecardresearch.com", "quantserve.com", "moatads.com", "rubiconproject.com",
+    "pubmatic.com", "openx.net", "advertising.com", "adsrvr.org", "casalemedia.com", "smartadserver.com",
+    "popads.net", "popcash.net", "propellerads.com", "exoclick.com", "juicyads.com", "adsterra.com", "hotjar.com",
+    "mc.yandex.ru", "connect.facebook.net", "ads.yahoo.com", "zedo.com", "33across.com", "onclickads.net", "adcash.com")
+
+fun bloqueado(host: String?): Boolean {
+    var h = host ?: return false
+    while (true) { if (h in BLOQUEADOS) return true; val i = h.indexOf('.'); if (i < 0) return false; h = h.substring(i + 1) }
+}
+
+private val VAZIO get() = android.webkit.WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+fun respostaBloqueio(req: android.webkit.WebResourceRequest) = if (bloqueado(req.url.host)) VAZIO else null
+
+// Remove parâmetros de rastreio (utm_*, fbclid, gclid...) sem mexer no resto do endereço.
+private val RASTREIO = Regex("^(utm_.*|fbclid|gclid|dclid|msclkid|mc_eid|igshid|yclid|_hsenc|_hsmi|si)$")
+fun limparUrl(u: String): String {
+    val uri = android.net.Uri.parse(u)
+    if (uri.isOpaque || uri.query == null) return u
+    val nomes = uri.queryParameterNames
+    if (nomes.none(RASTREIO::matches)) return u
+    val b = uri.buildUpon().clearQuery()
+    for (n in nomes) if (!RASTREIO.matches(n)) for (v in uri.getQueryParameters(n)) b.appendQueryParameter(n, v)
+    return b.build().toString()
+}
+
+// Esconde banners de cookies/consentimento comuns só com CSS (não clica em nada: nenhuma escolha é feita pelo usuário).
+const val SEM_COOKIES = """(function(){if(document.getElementById('__hubck'))return;var s=document.createElement('style');s.id='__hubck';s.textContent='#onetrust-consent-sdk,#onetrust-banner-sdk,#CybotCookiebotDialog,#cookie-law-info-bar,.cc-window,.cookie-notice,#cookie-notice,.cookie-banner,#cookie-banner,.cookieconsent,#cookieConsent,.qc-cmp2-container,#qc-cmp2-container,.fc-consent-root,#didomi-host,.truste_box_overlay,#truste-consent-track,.cmpboxBG,#cmpbox,#usercentrics-root,.osano-cm-window,#sp_message_container,[id^=sp_message_container]{display:none!important}html,body{overflow:auto!important}';(document.head||document.documentElement).appendChild(s)})()"""

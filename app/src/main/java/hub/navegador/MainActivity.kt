@@ -93,7 +93,15 @@ class MainActivity : Activity() {
                 override fun onReceivedHttpError(v: WebView, req: android.webkit.WebResourceRequest, resp: android.webkit.WebResourceResponse) {
                     if (req.isForMainFrame && resp.statusCode >= 400) erro = true
                 }
+                override fun shouldInterceptRequest(v: WebView, req: android.webkit.WebResourceRequest) = respostaBloqueio(req)
+                override fun shouldOverrideUrlLoading(v: WebView, req: android.webkit.WebResourceRequest): Boolean {
+                    val u = req.url.toString(); val l = limparUrl(u)
+                    if (l != u && req.isForMainFrame) { v.loadUrl(l); return true }
+                    return false
+                }
+                override fun onPageCommitVisible(v: WebView, url: String) { v.evaluateJavascript(SEM_COOKIES, null) }
                 override fun onPageFinished(v: WebView, url: String) {
+                    v.evaluateJavascript(SEM_COOKIES, null)
                     titulo.text = v.title?.takeIf { it.isNotBlank() } ?: url
                     carregando = false
                     if (erro) return
@@ -294,10 +302,17 @@ class MainActivity : Activity() {
         val s = t.trim()
         inicio.visibility = View.GONE; atualizarCasa()
         web.loadUrl(when {
-            s.startsWith("http://") || s.startsWith("https://") -> s
+            s.startsWith("http://") || s.startsWith("https://") -> limparUrl(s)
             s.contains('.') && !s.contains(' ') -> "https://$s"
             else -> "https://duckduckgo.com/?q=" + android.net.Uri.encode(s)
         })
+    }
+
+    // Saiu do app com vídeo em tela cheia: continua num miniplayer (PiP).
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (telaCheia != null && android.os.Build.VERSION.SDK_INT >= 26)
+            runCatching { enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build()) }
     }
 
     override fun onSaveInstanceState(s: Bundle) { super.onSaveInstanceState(s); web.saveState(s); s.putBoolean("inicio", inicio.visibility == View.VISIBLE) }

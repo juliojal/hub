@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Teste do detector</title></head>
+<body>
+  <nav><ul>
+    <li><a href="/inicio">Início</a></li><li><a href="/generos/2">Gêneros 2</a></li>
+    <li><a href="/top/10">Top 10</a></li><li><a href="/ano/2024">2024</a></li>
+  </ul></nav>
+  <h1>Série Exemplo – Episódio 2</h1>
+  <ul><li><a class="options" href="#option-1">Dublado</a></li><li><a class="options" href="#option-2">Legendado</a></li></ul>
+  <div id="option-1"><iframe src="/p-quebrado.html"></iframe></div><div id="option-2"><iframe src="/p-ok.html"></iframe></div>
+  <div class="lista-x"><ul>
+    <li><a href="/serie-exemplo/1">Assistir 01</a></li>
+    <li><a href="/serie-exemplo/2">Assistir 02</a></li>
+    <li><a href="/serie-exemplo/3">Assistir 03</a></li>
+    <li><a href="/serie-exemplo/4">Assistir 04</a></li>
+    <li><a href="/serie-exemplo-2/1">Assistir 01</a></li>
+    <li><a href="/serie-exemplo-2/2">Assistir 02</a></li>
+    <li><a href="/serie-exemplo-2/3">Assistir 03</a></li>
+    <li><a href="/outra-serie/1">Outra 1</a></li>
+    <li><a href="/outra-serie/2">Outra 2</a></li>
+  </ul></div>
+  <aside><ul><li><a href="/noticia/887">Notícia 887</a></li><li><a href="/noticia/12">Notícia 12</a></li></ul></aside>
+  <pre id="out">rodando…</pre>
+  <script>history.replaceState(null, '', '/serie-exemplo/2'); localStorage.clear();</script>
+  <script src="/detector.js"></script>
+  <script>
+    // Self-check: temporada 1 (4 eps, atual) + temporada 2 (3 eps); ignora menu, notícias e outra série.
+    window.__episodios.then((r) => {
+    const resumo = r && r.temporadas.map((t) => t.temporada + ':' + t.eps.map((e) => e.n).join('') + (t.atual ? '*' : '')).join(' ');
+    // Dublado quebrado -> deve cair no legendado.
+    window.__audios('dublado').then((a) => {
+      const ok = resumo === '1:1234* 2:123' && a.escolhido && a.escolhido.tipo === 'legendado' && a.lista.length === 2;
+      document.getElementById('out').textContent = (ok ? 'PASS' : 'FAIL') + '\n' + resumo + ' audio=' + (a.escolhido && a.escolhido.tipo);
+    });
+    });
+  </script>
+</body>
+</html>

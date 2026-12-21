@@ -139,30 +139,44 @@ class MainActivity : Activity() {
     private fun mostrarInicio() {
         val col = coluna("Hub")
         val hist = Guardado.lista(this, "historico"); val fav = Guardado.lista(this, "favoritos")
-        val blocos = listOf(
-            Triple("▶", "YouTube", 0xFFE53935.toInt()) to { abrir("https://m.youtube.com") },
-            Triple("🌐", "Navegador", 0xFF1E88E5.toInt()) to { pedirEndereco() },
-            Triple("★", "Favoritos", 0xFFF9A825.toInt()) to { mostrarLista("Favoritos", fav) },
-            Triple("🕘", "Histórico", 0xFF43A047.toInt()) to { mostrarLista("Histórico", hist) })
+        val blocos = OPCOES.filter { it.nome != "Início" }
+        var ordem = 0
         for (par in blocos.chunked(2)) col.addView(LinearLayout(this).apply {
-            for ((t, acao) in par) addView(LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; isFocusable = true
-                background = android.graphics.drawable.GradientDrawable().apply { setColor(t.third); cornerRadius = dp(16).toFloat() }
-                addView(texto(t.first, 34f).apply { gravity = Gravity.CENTER })
-                addView(texto(t.second, 16f).apply { gravity = Gravity.CENTER; setTypeface(typeface, android.graphics.Typeface.BOLD) })
-                setOnClickListener { acao() }
-            }, LinearLayout.LayoutParams(0, dp(120), 1f).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+            for (o in par) addView(bloco(o, ordem++), LinearLayout.LayoutParams(0, dp(132), 1f).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
         secao(col, "Continuar assistindo", hist) { "T" + it.opt("temporada") + " · ep " + numTxt(it.opt("n")) }
         if (hist.isEmpty()) col.addView(texto("Abra um episódio pelo Navegador: o Hub monta a lista de episódios e guarda aqui onde você parou.", 14f, 0xFFAAAAAA.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(28) })
         exibir(col)
     }
 
+    // Bloco do menu: degradê fixo (desenhado uma vez), ícone em traço, toque com ripple e leve encolher.
+    private fun bloco(o: Opcao, i: Int) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.START or Gravity.BOTTOM; setPadding(dp(16), dp(14), dp(16), dp(14))
+        isClickable = true; isFocusable = true; contentDescription = o.nome
+        val forma = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(clarear(o.cor), o.cor, escurecer(o.cor))).apply { cornerRadius = dp(22).toFloat() }
+        background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF), forma, null)
+        elevation = dp(4).toFloat()
+        addView(View(context).apply { background = Icone(o.nome) }, LinearLayout.LayoutParams(dp(34), dp(34)))
+        addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
+        addView(texto(o.nome, 17f).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) })
+        setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> v.animate().scaleX(0.95f).scaleY(0.95f).setDuration(90).start()
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> v.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(android.view.animation.OvershootInterpolator(2.5f)).start()
+            }
+            false
+        }
+        setOnClickListener { escolher(o.nome) }
+        // Entrada em cascata: só alpha/translação (GPU).
+        alpha = 0f; translationY = dp(24).toFloat()
+        animate().alpha(1f).translationY(0f).setStartDelay(40L * i).setDuration(380).setInterpolator(android.view.animation.DecelerateInterpolator(2.2f)).start()
+    }
+
     private fun coluna(nome: String) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(20), dp(16), dp(24))
-        addView(texto(nome, 30f).apply { setTypeface(typeface, android.graphics.Typeface.BOLD) }, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(12) })
+        addView(texto(nome, 34f).apply { typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL); letterSpacing = -0.02f }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8); bottomMargin = dp(18) })
     }
-    private fun exibir(v: View) { inicio.removeAllViews(); inicio.addView(v); inicio.scrollTo(0, 0); inicio.visibility = View.VISIBLE; emLista = v.tag == "lista"; atualizarCasa() }
+    private fun exibir(v: View) { inicio.removeAllViews(); inicio.addView(v); inicio.scrollTo(0, 0); if (inicio.visibility != View.VISIBLE) { inicio.alpha = 0f; inicio.animate().alpha(1f).setDuration(180).start() }; inicio.visibility = View.VISIBLE; emLista = v.tag == "lista"; atualizarCasa() }
     private fun atualizarCasa() { casa.visibility = if (telaCheia == null && (inicio.visibility != View.VISIBLE || emLista)) View.VISIBLE else View.GONE }
     private var emLista = false
 
@@ -200,7 +214,8 @@ class MainActivity : Activity() {
             background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF2A2A2A.toInt()); cornerRadius = dp(10).toFloat() }
         }
         carregarCapa(it.optString("capa"), it.optString("url"), img)
-        addView(img, LinearLayout.LayoutParams(-1, dp(160)))
+        addView(img, LinearLayout.LayoutParams(-1, dp(160)).apply { bottomMargin = dp(6) })
+        background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22FFFFFF), null, android.graphics.drawable.ColorDrawable(-1))
         addView(texto(it.optString("titulo"), 13f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
         if (sub.isNotEmpty()) addView(texto(sub, 12f, 0xFFAAAAAA.toInt()))
         setOnClickListener { _ -> abrir(it.optString("url")) }
@@ -208,7 +223,7 @@ class MainActivity : Activity() {
 
     private fun secao(col: LinearLayout, nome: String, itens: List<JSONObject>, sub: (JSONObject) -> String) {
         if (itens.isEmpty()) return
-        col.addView(texto(nome, 18f).apply { setTypeface(typeface, android.graphics.Typeface.BOLD) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(28); bottomMargin = dp(10) })
+        col.addView(texto(nome, 19f).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(32); bottomMargin = dp(12) })
         val fila = LinearLayout(this)
         for (it in itens) fila.addView(cartao(it, sub(it)), LinearLayout.LayoutParams(dp(112), -2).apply { marginEnd = dp(12) })
         col.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(fila) })
@@ -249,12 +264,17 @@ class MainActivity : Activity() {
 }
 
 const val FUNDO = 0xFF141414.toInt()
+fun clarear(c: Int) = android.graphics.Color.rgb(minOf(255, android.graphics.Color.red(c) + 40), minOf(255, android.graphics.Color.green(c) + 40), minOf(255, android.graphics.Color.blue(c) + 40))
+fun escurecer(c: Int) = android.graphics.Color.rgb(android.graphics.Color.red(c) * 7 / 10, android.graphics.Color.green(c) * 7 / 10, android.graphics.Color.blue(c) * 7 / 10)
 const val INICIO = "hub.navegador.INICIO"
 
 // Casinha redonda no centro inferior: volta ao menu inicial (em todas as telas, menos tela cheia).
 fun botaoCasa(c: android.content.Context, acao: () -> Unit) = Button(c).apply {
-    text = "⌂"; textSize = 24f; setTextColor(android.graphics.Color.WHITE); elevation = 16f; setPadding(0, 0, 0, 0)
-    background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0xEE333333.toInt()) }
+    elevation = 16f; setPadding(0, 0, 0, 0); stateListAnimator = null
+    val d = c.resources.displayMetrics.density
+    background = android.graphics.drawable.LayerDrawable(arrayOf(
+        android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF3A3A44.toInt(), 0xFF22222A.toInt())).apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setStroke((1 * d).toInt(), 0x33FFFFFF) },
+        Icone("Início"))).apply { setLayerInset(1, (16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt()) }
     contentDescription = "Início"; setOnClickListener { acao() }
 }
 

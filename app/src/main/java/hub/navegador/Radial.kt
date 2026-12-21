@@ -29,6 +29,15 @@ class MenuRadial(c: Context, private val cx: Float, private val cy: Float) : Vie
     var sel = -1; private set
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); textAlign = Paint.Align.CENTER }
+    private val icones = OPCOES.map { Icone(it.nome) }
+    private var prog = 0f // abertura 0..1, só muda raio/alpha no desenho
+    private var cresce = FloatArray(OPCOES.size)
+    init {
+        android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 220; interpolator = android.view.animation.DecelerateInterpolator(2f)
+            addUpdateListener { prog = it.animatedValue as Float; invalidate() }; start()
+        }
+    }
     private fun ang(i: Int) = Math.toRadians(160.0 - 140.0 * i / (OPCOES.size - 1)) // 160° (esq.) até 20° (dir.)
 
     fun mover(x: Float, y: Float) {
@@ -41,15 +50,18 @@ class MenuRadial(c: Context, private val cx: Float, private val cy: Float) : Vie
     }
 
     override fun onDraw(cv: Canvas) {
-        cv.drawColor(0xAA000000.toInt())
+        cv.drawColor(((0xAA * prog).toInt() shl 24))
+        var anima = false
         for (i in OPCOES.indices) {
-            val o = OPCOES[i]; val grande = i == sel
-            val r = (if (grande) 40 else 28) * d
-            val x = cx + (raio * cos(ang(i))).toFloat(); val y = cy - (raio * sin(ang(i))).toFloat()
-            p.color = o.cor; cv.drawCircle(x, y, r, p)
-            txt.textSize = (if (grande) 28 else 20) * d; cv.drawText(o.icone, x, y + txt.textSize / 3, txt)
-            if (grande) { txt.textSize = 16 * d; cv.drawText(o.nome, cx, cy - raio - 60 * d, txt) }
+            val o = OPCOES[i]; val alvo = if (i == sel) 1f else 0f
+            cresce[i] += (alvo - cresce[i]) * 0.35f; if (Math.abs(alvo - cresce[i]) > 0.01f) anima = true else cresce[i] = alvo
+            val r = (28 + 12 * cresce[i]) * d * prog
+            val x = cx + (raio * prog * cos(ang(i))).toFloat(); val y = cy - (raio * prog * sin(ang(i))).toFloat()
+            p.color = o.cor; p.alpha = (255 * prog).toInt(); cv.drawCircle(x, y, r, p)
+            val ic = (r * 0.55f).toInt(); icones[i].setBounds((x - ic).toInt(), (y - ic).toInt(), (x + ic).toInt(), (y + ic).toInt()); icones[i].draw(cv)
+            if (i == sel) { txt.textSize = 16 * d; cv.drawText(o.nome, cx, cy - raio - 60 * d, txt) }
         }
+        if (anima) postInvalidateOnAnimation()
     }
 }
 

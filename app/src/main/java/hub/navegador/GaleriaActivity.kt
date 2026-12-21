@@ -124,10 +124,32 @@ class GaleriaActivity : Activity() {
     }
 }
 
+// Capas: memória (LRU) -> disco (cacheDir) -> rede. Reduzidas ao baixar: menos RAM e desenho mais rápido.
+private val memoriaTam = object : android.util.LruCache<String, android.graphics.Bitmap>(24 * 1024 * 1024) {
+    override fun sizeOf(k: String, b: android.graphics.Bitmap) = b.byteCount
+}
+
 // Capa pode vir relativa ("/img/x.jpg"): resolve contra a página. Sites com proteção
 // recusam download sem cabeçalhos de navegador.
 fun carregarCapa(capa: String?, pagina: String?, img: ImageView) {
     val u = capa?.takeIf { it.isNotBlank() }?.let { c -> runCatching { URL(URL(pagina), c) }.getOrNull() } ?: return
-    val ua = android.webkit.WebSettings.getDefaultUserAgent(img.context)
-    thread { runCatching { u.openConnection().apply { setRequestProperty("User-Agent", ua); setRequestProperty("Referer", pagina); android.webkit.CookieManager.getInstance().getCookie(u.toString())?.let { setRequestProperty("Cookie", it) } }.getInputStream().use(BitmapFactory::decodeStream) }.getOrNull()?.let { b -> img.post { img.setImageBitmap(b) } } }
+    val chave = u.toString(); img.tag = chave
+    memoriaTam.get(chave)?.let { img.setImageBitmap(it); return }
+    val ctx = img.context.applicationContext
+    val arq = java.io.File(ctx.cacheDir, "capas/" + Integer.toHexString(chave.hashCode()) + "_" + chave.length)
+    val ua = android.webkit.WebSettings.getDefaultUserAgent(ctx)
+    thread {
+        val b = runCatching {
+            if (!arq.exists()) {
+                arq.parentFile?.mkdirs()
+                val bytes = u.openConnection().apply { connectTimeout = 8000; readTimeout = 10000; setRequestProperty("User-Agent", ua); setRequestProperty("Referer", pagina); android.webkit.CookieManager.getInstance().getCookie(chave)?.let { setRequestProperty("Cookie", it) } }.getInputStream().use { it.readBytes() }
+                val tmp = java.io.File(arq.path + ".tmp"); tmp.writeBytes(bytes); tmp.renameTo(arq)
+            }
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(arq.path, o)
+            var amostra = 1; while (o.outWidth / (amostra * 2) >= 480) amostra *= 2 // ~480px de largura basta para capa
+            BitmapFactory.decodeFile(arq.path, BitmapFactory.Options().apply { inSampleSize = amostra })
+        }.getOrNull() ?: return@thread
+        memoriaTam.put(chave, b)
+        img.post { if (img.tag == chave) { img.alpha = 0f; img.setImageBitmap(b); img.animate().alpha(1f).setDuration(220).start() } }
+    }
 }

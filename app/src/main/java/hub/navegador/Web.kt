@@ -52,8 +52,9 @@ fun Activity.baixar(url: String, ua: String?, disp: String?, mime: String?) {
     val nome = URLUtil.guessFileName(url, disp, mime)
     val d = AlertDialog.Builder(this).setTitle("Baixar arquivo?".t()).setMessage(nome).setNegativeButton("Cancelar".t(), null)
     // shortcut: o leitor baixa sem os cookies do site; PDF atrás de login falha (aí usar "Baixar").
-    if (mime == "application/pdf" || nome.endsWith(".pdf", true))
-        d.setNeutralButton("Ler".t()) { _, _ -> startActivity(Intent(this, PdfActivity::class.java).setData(Uri.parse(url))) }
+    val leitor = when { mime == "application/pdf" || nome.endsWith(".pdf", true) -> PdfActivity::class.java
+        mime == "application/epub+zip" || nome.endsWith(".epub", true) -> EpubActivity::class.java; else -> null }
+    if (leitor != null) d.setNeutralButton("Ler".t()) { _, _ -> startActivity(Intent(this, leitor).setData(Uri.parse(url))) }
     d
         .setPositiveButton("Baixar".t()) { _, _ ->
             runCatching {
@@ -115,6 +116,10 @@ fun limparUrl(u: String): String {
 
 // Esconde banners de cookies/consentimento comuns só com CSS (não clica em nada: nenhuma escolha é feita pelo usuário).
 const val SEM_COOKIES = """(function(){if(document.getElementById('__hubck'))return;var s=document.createElement('style');s.id='__hubck';s.textContent='#onetrust-consent-sdk,#onetrust-banner-sdk,#CybotCookiebotDialog,#cookie-law-info-bar,.cc-window,.cookie-notice,#cookie-notice,.cookie-banner,#cookie-banner,.cookieconsent,#cookieConsent,.qc-cmp2-container,#qc-cmp2-container,.fc-consent-root,#didomi-host,.truste_box_overlay,#truste-consent-track,.cmpboxBG,#cmpbox,#usercentrics-root,.osano-cm-window,#sp_message_container,[id^=sp_message_container]{display:none!important}html,body{overflow:auto!important}';(document.head||document.documentElement).appendChild(s)})()"""
+
+// Modo leitura: acha o bloco com mais texto em parágrafos e mostra só ele, em tema escuro. Recarregar desfaz.
+const val MODO_LEITURA = """(function(){var m=null,b=0;document.querySelectorAll('article,main,section,div').forEach(function(e){var t=0;e.querySelectorAll(':scope>p').forEach(function(p){t+=p.innerText.length});if(t>b){b=t;m=e}});if(!m||b<300)return false;var t=document.title,c=m.cloneNode(true);c.querySelectorAll('script,style,iframe,aside,nav,form,button').forEach(function(e){e.remove()});document.documentElement.innerHTML='<head><meta name=viewport content="width=device-width,initial-scale=1"><style>body{background:#141414;color:#ddd;font:19px/1.65 serif;max-width:40em;margin:auto;padding:16px 18px 100px}h1{font:600 26px/1.25 sans-serif;color:#fff}a{color:#64B5F6}img{max-width:100%;height:auto}</style></head><body><h1></h1></body>';document.querySelector('h1').textContent=t;document.body.appendChild(c);scrollTo(0,0);return true})()"""
+const val PAUSAR = "document.querySelectorAll('video,audio').forEach(function(m){m.pause()})"
 
 // Link para app externo (intent:, market:, tel: ...): só abre com toque do usuário e nunca mira componente interno.
 fun Activity.abrirExterno(u: String) {

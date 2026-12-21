@@ -20,7 +20,8 @@ val OPCOES = listOf(
     Opcao("🌐", "Navegador", 0xFF1E88E5.toInt()),
     Opcao("⌂", "Início", 0xFF555555.toInt()),
     Opcao("★", "Favoritos", 0xFFF9A825.toInt()),
-    Opcao("🕘", "Histórico", 0xFF43A047.toInt()))
+    Opcao("🕘", "Histórico", 0xFF43A047.toInt()),
+    Opcao("☰", "Ferramentas", 0xFF8E24AA.toInt()))
 
 // Leque em semicírculo acima da casinha; o item na direção do dedo cresce.
 class MenuRadial(c: Context, private val cx: Float, private val cy: Float) : View(c) {

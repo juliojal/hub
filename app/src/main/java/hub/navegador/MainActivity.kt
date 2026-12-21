@@ -209,7 +209,7 @@ class MainActivity : Activity() {
     private fun mostrarInicio() {
         val col = coluna("Hub")
         val hist = Guardado.visiveis(this, "historico")
-        val blocos = OPCOES.filter { it.nome != "Início" }
+        val blocos = OPCOES.filter { it.nome != "Início" && it.nome != "Ferramentas" }
         var ordem = 0
         for (par in blocos.chunked(2)) col.addView(LinearLayout(this).apply {
             for (o in par) addView(bloco(o, ordem++), LinearLayout.LayoutParams(0, dp(132), 1f).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
@@ -272,6 +272,7 @@ class MainActivity : Activity() {
         "Navegador" -> pedirEndereco()
         "Favoritos" -> mostrarLista("Favoritos", Guardado.visiveis(this, "favoritos"))
         "Histórico" -> mostrarLista("Histórico", Guardado.visiveis(this, "historico"))
+        "Ferramentas" -> ferramentas()
         else -> mostrarInicio()
     }
 
@@ -325,6 +326,23 @@ class MainActivity : Activity() {
                     override fun onAuthenticationSucceeded(r: android.hardware.biometrics.BiometricPrompt.AuthenticationResult) = mostrarCofre()
                 })
         } else @Suppress("DEPRECATION") km.createConfirmDeviceCredentialIntent("Cofre".t(), "Desbloqueie para abrir o cofre".t())?.let { startActivityForResult(it, 10) }
+    }
+    // Ferramentas da página: modo leitura e temporizador de sono (pausa vídeo/áudio no fim).
+    private val dormir = Runnable { web.evaluateJavascript(PAUSAR, null); if (telaCheia != null) web.webChromeClient?.onHideCustomView(); sono = 0L }
+    private var sono = 0L
+    private fun ferramentas() {
+        val falta = if (sono > 0) " (%d min)".t().format(maxOf(1, (sono - System.currentTimeMillis()) / 60000)) else ""
+        android.app.AlertDialog.Builder(this).setTitle("Ferramentas".t())
+            .setItems(arrayOf("Modo leitura".t(), "Temporizador de sono".t() + falta)) { _, i ->
+                if (i == 0) { if (inicio.visibility == View.VISIBLE) return@setItems
+                    web.evaluateJavascript(MODO_LEITURA) { r -> if (r != "true") android.widget.Toast.makeText(this, "Esta página não tem texto para ler".t(), android.widget.Toast.LENGTH_SHORT).show() } }
+                else { val mins = intArrayOf(15, 30, 45, 60, 90)
+                    android.app.AlertDialog.Builder(this).setTitle("Pausar o vídeo em…".t())
+                        .setItems(mins.map { "%d min".t().format(it) }.toTypedArray() + "Desligar".t()) { _, k ->
+                            web.removeCallbacks(dormir); sono = 0L
+                            if (k < mins.size) { sono = System.currentTimeMillis() + mins[k] * 60000L; web.postDelayed(dormir, mins[k] * 60000L) }
+                        }.show() }
+            }.show()
     }
     private fun mostrarCofre() = mostrarLista("Cofre", Guardado.cofre(this))
 

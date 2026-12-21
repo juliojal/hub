@@ -26,6 +26,9 @@ private val EN = mapOf(
     "Ler" to "Read", "Não foi possível abrir o PDF" to "Couldn't open the PDF", "Página %d" to "Page %d",
     "Cofre" to "Vault", "Desbloqueie para abrir o cofre" to "Unlock to open the vault", "Mover para o cofre" to "Move to vault",
     "Tirar do cofre" to "Remove from vault", "Configure um bloqueio de tela para usar o cofre" to "Set a screen lock to use the vault",
+    "Ferramentas" to "Tools", "Modo leitura" to "Reader mode", "Temporizador de sono" to "Sleep timer", " (%d min)" to " (%d min)",
+    "Esta página não tem texto para ler" to "This page has no text to read", "Pausar o vídeo em…" to "Pause video in…", "Desligar" to "Off",
+    "Não foi possível abrir o livro" to "Couldn't open the book",
     "Sobre e privacidade" to "About & privacy", "Começar" to "Start",
     "Bem-vindo ao Hub" to "Welcome to Hub",
     "• Toque na casinha para voltar ao início; segure e arraste para o menu rápido.\n• Abra um site de episódios pelo Navegador: o Hub monta a lista de temporadas para você.\n• Anúncios, rastreadores e pop-ups são bloqueados automaticamente." to

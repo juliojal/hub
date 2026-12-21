@@ -80,8 +80,11 @@ class GaleriaActivity : Activity() {
         if (botoes.isEmpty()) return finish()
         mostrar(inicial, abas, grade, barraAbas)
 
-        setContentView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; fitsSystemWindows = true; setBackgroundColor(0xFF121212.toInt())
+        fun ir(o: String) { startActivity(android.content.Intent(INICIO, null, this, MainActivity::class.java).putExtra("opcao", o)); finish() }
+        val casa = botaoCasa(this) { ir("Início") }
+        grade.clipToPadding = false; grade.setPadding(0, 0, 0, dp(80)) // espaço para a casinha
+        setContentView(android.widget.FrameLayout(this).apply { fitsSystemWindows = true; post { instalarRadial(casa, this) { ir(it.nome) } }; addView(LinearLayout(this@GaleriaActivity).apply {
+            orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF121212.toInt())
             addView(capa, LinearLayout.LayoutParams(-1, dp(180)))
             addView(LinearLayout(this@GaleriaActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL
@@ -89,7 +92,7 @@ class GaleriaActivity : Activity() {
             })
             addView(HorizontalScrollView(this@GaleriaActivity).apply { isHorizontalScrollBarEnabled = false; addView(barraAbas) })
             addView(grade, LinearLayout.LayoutParams(-1, 0, 1f))
-        })
+        }); addView(casa, android.widget.FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(16) }) })
     }
 
     private fun mostrar(i: Int, abas: List<Pair<String, JSONArray>>, grade: GridView, barra: LinearLayout) {

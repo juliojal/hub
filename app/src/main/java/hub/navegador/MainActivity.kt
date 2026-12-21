@@ -19,6 +19,7 @@ import android.view.View
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var casa: View
+    private lateinit var ia: View
     private lateinit var raiz: FrameLayout
     private var telaCheia: View? = null
     private lateinit var titulo: android.widget.TextView
@@ -45,12 +46,12 @@ class MainActivity : Activity() {
             // Tela cheia do vídeo: cobre tudo, some a casinha e as barras do sistema.
             webChromeClient = object : android.webkit.WebChromeClient() {
                 override fun onShowCustomView(v: View, cb: CustomViewCallback) {
-                    telaCheia = v; raiz.addView(v, FrameLayout.LayoutParams(-1, -1)); raiz.fitsSystemWindows = false; casa.visibility = View.GONE
+                    telaCheia = v; raiz.addView(v, FrameLayout.LayoutParams(-1, -1)); raiz.fitsSystemWindows = false; casa.visibility = View.GONE; ia.visibility = View.GONE
                     window.insetsController?.hide(android.view.WindowInsets.Type.systemBars())
                     requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 }
                 override fun onHideCustomView() {
-                    telaCheia?.let(raiz::removeView); telaCheia = null; raiz.fitsSystemWindows = true; atualizarCasa()
+                    telaCheia?.let(raiz::removeView); telaCheia = null; raiz.fitsSystemWindows = true; ia.visibility = View.VISIBLE; atualizarCasa()
                     window.insetsController?.show(android.view.WindowInsets.Type.systemBars())
                     requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 }
@@ -93,6 +94,8 @@ class MainActivity : Activity() {
             setBackgroundColor(FUNDO)
             addView(pagina, FrameLayout.LayoutParams(-1, -1)); addView(inicio, FrameLayout.LayoutParams(-1, -1))
             addView(casa, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(16) })
+            ia = balaoIA(this@MainActivity) { if (inicio.visibility == View.VISIBLE) null else web.url }
+            addView(ia, FrameLayout.LayoutParams(dp(50), dp(50), Gravity.BOTTOM or Gravity.END).apply { bottomMargin = dp(96); marginEnd = dp(16) })
             raiz = this
         })
         instalarRadial(casa, raiz) { escolher(it.nome) }

@@ -53,6 +53,9 @@ class MainActivity : Activity() {
                     telaCheia = v; raiz.addView(v, FrameLayout.LayoutParams(-1, -1)); raiz.fitsSystemWindows = false; casa.visibility = View.GONE; ia.visibility = View.GONE
                     window.insetsController?.hide(android.view.WindowInsets.Type.systemBars())
                     requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    // Notificação de "tocando em segundo plano" (Android 13+ pede permissão); pergunta uma vez só.
+                    val p = getSharedPreferences("hub", MODE_PRIVATE)
+                    if (android.os.Build.VERSION.SDK_INT >= 33 && !p.getBoolean("pediu_notif", false)) { p.edit().putBoolean("pediu_notif", true).apply(); requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 11) }
                 }
                 override fun onShowFileChooser(w: WebView, cb: android.webkit.ValueCallback<Array<android.net.Uri>>, p: FileChooserParams): Boolean {
                     arquivos?.onReceiveValue(null); arquivos = cb
@@ -381,6 +384,17 @@ class MainActivity : Activity() {
         if (telaCheia != null && android.os.Build.VERSION.SDK_INT >= 26)
             runCatching { enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build()) }
     }
+
+    // Saiu do app com mídia tocando: mantém vivo com notificação (pausar/continuar). Voltou: some.
+    // shortcut: só vê <video>/<audio> da página principal, não de iframes de outro site; se faltar, injetar em todos os frames.
+    override fun onStop() {
+        super.onStop()
+        Tocando.controle = { tocar -> web.evaluateJavascript(if (tocar) "document.querySelectorAll('video,audio').forEach(function(m){if(m.currentTime>0&&!m.ended)m.play()})" else PAUSAR, null) }
+        web.evaluateJavascript("[].some.call(document.querySelectorAll('video,audio'),function(m){return !m.paused&&!m.ended})") {
+            if (it == "true" && !isChangingConfigurations) Tocando.iniciar(applicationContext, web.title ?: "")
+        }
+    }
+    override fun onStart() { super.onStart(); Tocando.parar(this) }
 
     override fun onSaveInstanceState(s: Bundle) { super.onSaveInstanceState(s); web.saveState(s); s.putBoolean("inicio", inicio.visibility == View.VISIBLE) }
 

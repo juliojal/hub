@@ -15,8 +15,25 @@ object Guardado {
     private fun chave(o: JSONObject) = o.optString("titulo") + "|" + runCatching { java.net.URI(o.optString("url")).host }.getOrNull()
 
     // Mais recente primeiro; uma entrada por série; no máximo 50.
-    fun assistiu(c: Context, item: JSONObject) =
+    fun assistiu(c: Context, item: JSONObject) {
         salvar(c, "historico", (listOf(item) + lista(c, "historico").filter { chave(it) != chave(item) }).take(50))
+        Widget.atualizar(c)
+    }
+
+    // Cofre: séries guardadas aqui somem do início, favoritos, histórico e widget; só aparecem após biometria.
+    private fun noCofre(c: Context) = lista(c, "cofre").map(::chave).toSet()
+    fun visiveis(c: Context, k: String) = noCofre(c).let { s -> lista(c, k).filter { chave(it) !in s } }
+    fun estaNoCofre(c: Context, item: JSONObject) = chave(item) in noCofre(c)
+    fun cofre(c: Context): List<JSONObject> { // usa o episódio mais recente do histórico, se houver
+        val h = lista(c, "historico").associateBy(::chave)
+        return lista(c, "cofre").map { h[chave(it)] ?: it }
+    }
+    fun alternarCofre(c: Context, item: JSONObject): Boolean {
+        val l = lista(c, "cofre"); val tem = chave(item) in l.map(::chave)
+        salvar(c, "cofre", if (tem) l.filter { chave(it) != chave(item) } else listOf(item) + l)
+        Widget.atualizar(c)
+        return !tem
+    }
 
     fun favorito(c: Context, item: JSONObject) = lista(c, "favoritos").any { chave(it) == chave(item) }
     fun alternarFavorito(c: Context, item: JSONObject): Boolean {

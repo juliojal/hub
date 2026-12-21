@@ -50,7 +50,11 @@ fun Activity.baixar(url: String, ua: String?, disp: String?, mime: String?) {
         Toast.makeText(this, "Permita o acesso e toque no download de novo".t(), Toast.LENGTH_LONG).show(); return
     }
     val nome = URLUtil.guessFileName(url, disp, mime)
-    AlertDialog.Builder(this).setTitle("Baixar arquivo?".t()).setMessage(nome).setNegativeButton("Cancelar".t(), null)
+    val d = AlertDialog.Builder(this).setTitle("Baixar arquivo?".t()).setMessage(nome).setNegativeButton("Cancelar".t(), null)
+    // shortcut: o leitor baixa sem os cookies do site; PDF atrás de login falha (aí usar "Baixar").
+    if (mime == "application/pdf" || nome.endsWith(".pdf", true))
+        d.setNeutralButton("Ler".t()) { _, _ -> startActivity(Intent(this, PdfActivity::class.java).setData(Uri.parse(url))) }
+    d
         .setPositiveButton("Baixar".t()) { _, _ ->
             runCatching {
                 val req = DownloadManager.Request(Uri.parse(url)).setMimeType(mime).setTitle(nome)

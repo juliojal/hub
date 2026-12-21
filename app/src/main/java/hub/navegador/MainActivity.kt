@@ -166,6 +166,7 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(req: Int, res: Int, data: android.content.Intent?) {
         if (req == 7) { arquivos?.onReceiveValue(android.webkit.WebChromeClient.FileChooserParams.parseResult(res, data)); arquivos = null }
+        else if (req == 10) { if (res == RESULT_OK) mostrarCofre() }
         else super.onActivityResult(req, res, data)
     }
 
@@ -207,16 +208,19 @@ class MainActivity : Activity() {
     // Tela inicial estilo IPTV: blocos de atalho + continuar assistindo (nada de sites de anime fixos).
     private fun mostrarInicio() {
         val col = coluna("Hub")
-        val hist = Guardado.lista(this, "historico"); val fav = Guardado.lista(this, "favoritos")
+        val hist = Guardado.visiveis(this, "historico")
         val blocos = OPCOES.filter { it.nome != "Início" }
         var ordem = 0
         for (par in blocos.chunked(2)) col.addView(LinearLayout(this).apply {
             for (o in par) addView(bloco(o, ordem++), LinearLayout.LayoutParams(0, dp(132), 1f).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
         secao(col, "Continuar assistindo", hist) { "T" + it.opt("temporada") + " · ep " + numTxt(it.opt("n")) }
+        col.addView(texto("Cofre", 13f, 0xFF888888.toInt()).apply {
+            setPadding(0, dp(12), 0, 0); setOnClickListener { abrirCofre() }
+        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(36) })
         col.addView(texto("Sobre e privacidade", 13f, 0xFF888888.toInt()).apply {
             setPadding(0, dp(12), 0, dp(12)); setOnClickListener { inicio.visibility = View.GONE; atualizarCasa(); web.loadUrl("file:///android_asset/sobre.html") }
-        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(36) })
+        }, LinearLayout.LayoutParams(-2, -2))
         if (hist.isEmpty()) col.addView(texto("Abra um episódio pelo Navegador: o Hub monta a lista de episódios e guarda aqui onde você parou.", 14f, 0xFFAAAAAA.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(28) })
         exibir(col)
     }
@@ -257,7 +261,7 @@ class MainActivity : Activity() {
         val col = coluna(nome); col.tag = "lista"
         if (itens.isEmpty()) col.addView(texto("Nada aqui ainda.", 14f, 0xFFAAAAAA.toInt()))
         for (fila in itens.chunked(3)) col.addView(LinearLayout(this).apply {
-            for (it in fila) addView(cartao(it, if (nome == "Histórico") "T" + it.opt("temporada") + " · ep " + numTxt(it.opt("n")) else ""), LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(dp(4), dp(6), dp(4), dp(6)) })
+            for (it in fila) addView(cartao(it, if (nome != "Favoritos") "T" + it.opt("temporada") + " · ep " + numTxt(it.opt("n")) else ""), LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(dp(4), dp(6), dp(4), dp(6)) })
             repeat(3 - fila.size) { addView(View(context), LinearLayout.LayoutParams(0, 1, 1f)) }
         })
         exibir(col)
@@ -266,8 +270,8 @@ class MainActivity : Activity() {
     fun escolher(nome: String) = when (nome) {
         "YouTube" -> abrir("https://m.youtube.com")
         "Navegador" -> pedirEndereco()
-        "Favoritos" -> mostrarLista("Favoritos", Guardado.lista(this, "favoritos"))
-        "Histórico" -> mostrarLista("Histórico", Guardado.lista(this, "historico"))
+        "Favoritos" -> mostrarLista("Favoritos", Guardado.visiveis(this, "favoritos"))
+        "Histórico" -> mostrarLista("Histórico", Guardado.visiveis(this, "historico"))
         else -> mostrarInicio()
     }
 
@@ -300,7 +304,29 @@ class MainActivity : Activity() {
         addView(texto(it.optString("titulo"), 13f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
         if (sub.isNotEmpty()) addView(texto(sub, 12f, 0xFFAAAAAA.toInt()))
         setOnClickListener { _ -> abrir(it.optString("url")) }
+        // Segurar: mover para o cofre / tirar dele.
+        setOnLongClickListener { _ ->
+            val dentro = Guardado.estaNoCofre(context, it)
+            android.app.AlertDialog.Builder(context).setTitle(it.optString("titulo"))
+                .setItems(arrayOf((if (dentro) "Tirar do cofre" else "Mover para o cofre").t())) { _, _ ->
+                    Guardado.alternarCofre(context, it); if (dentro) mostrarCofre() else mostrarInicio()
+                }.show(); true
+        }
     }
+
+    // Cofre: pede digital/rosto ou o bloqueio de tela do aparelho; sem bloqueio configurado, não abre.
+    private fun abrirCofre() {
+        val km = getSystemService(android.app.KeyguardManager::class.java)
+        if (!km.isDeviceSecure) { android.widget.Toast.makeText(this, "Configure um bloqueio de tela para usar o cofre".t(), android.widget.Toast.LENGTH_LONG).show(); return }
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            android.hardware.biometrics.BiometricPrompt.Builder(this).setTitle("Cofre".t()).setSubtitle("Desbloqueie para abrir o cofre".t())
+                .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK or android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                .build().authenticate(android.os.CancellationSignal(), mainExecutor, object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(r: android.hardware.biometrics.BiometricPrompt.AuthenticationResult) = mostrarCofre()
+                })
+        } else @Suppress("DEPRECATION") km.createConfirmDeviceCredentialIntent("Cofre".t(), "Desbloqueie para abrir o cofre".t())?.let { startActivityForResult(it, 10) }
+    }
+    private fun mostrarCofre() = mostrarLista("Cofre", Guardado.cofre(this))
 
     private fun secao(col: LinearLayout, nome: String, itens: List<JSONObject>, sub: (JSONObject) -> String) {
         if (itens.isEmpty()) return

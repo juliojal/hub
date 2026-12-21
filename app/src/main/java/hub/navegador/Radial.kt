@@ -59,7 +59,7 @@ class MenuRadial(c: Context, private val cx: Float, private val cy: Float) : Vie
             val x = cx + (raio * prog * cos(ang(i))).toFloat(); val y = cy - (raio * prog * sin(ang(i))).toFloat()
             p.color = o.cor; p.alpha = (255 * prog).toInt(); cv.drawCircle(x, y, r, p)
             val ic = (r * 0.55f).toInt(); icones[i].setBounds((x - ic).toInt(), (y - ic).toInt(), (x + ic).toInt(), (y + ic).toInt()); icones[i].draw(cv)
-            if (i == sel) { txt.textSize = 16 * d; cv.drawText(o.nome, cx, cy - raio - 60 * d, txt) }
+            if (i == sel) { txt.textSize = 16 * d; cv.drawText(o.nome.t(), cx, cy - raio - 60 * d, txt) }
         }
         if (anima) postInvalidateOnAnimation()
     }

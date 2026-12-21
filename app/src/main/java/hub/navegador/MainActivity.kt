@@ -60,7 +60,7 @@ class MainActivity : Activity() {
                 }
                 override fun onPermissionRequest(r: android.webkit.PermissionRequest) = runOnUiThread { pedirPermissao(r) }
                 override fun onGeolocationPermissionsShowPrompt(origem: String, cb: android.webkit.GeolocationPermissions.Callback) =
-                    perguntar(android.net.Uri.parse(origem).host, "sua localização", arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) { cb.invoke(origem, it, false) }
+                    perguntar(android.net.Uri.parse(origem).host, "sua localização".t(), arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) { cb.invoke(origem, it, false) }
                 override fun onHideCustomView() {
                     telaCheia?.let(raiz::removeView); telaCheia = null; raiz.fitsSystemWindows = true; ia.visibility = View.VISIBLE; atualizarCasa()
                     window.insetsController?.show(android.view.WindowInsets.Type.systemBars())
@@ -71,12 +71,12 @@ class MainActivity : Activity() {
                 var erro = false // página principal respondeu 4xx/5xx: não procura episódios nela
                 override fun onPageStarted(v: WebView, url: String, f: android.graphics.Bitmap?) { resultado = null; erro = false; carregando = true }
                 override fun onReceivedError(v: WebView, req: android.webkit.WebResourceRequest, err: android.webkit.WebResourceError) {
-                    if (req.isForMainFrame) { erro = true; v.telaErro(req.url.toString(), "Não foi possível abrir a página", "Verifique sua conexão ou se o endereço está certo. (" + err.description + ")") }
+                    if (req.isForMainFrame) { erro = true; v.telaErro(req.url.toString(), "Não foi possível abrir a página".t(), "Verifique sua conexão ou se o endereço está certo.".t() + " (" + err.description + ")") }
                 }
                 // Nunca ignora certificado inválido: cancela e explica (exigência da Play Store).
                 override fun onReceivedSslError(v: WebView, h: android.webkit.SslErrorHandler, e: android.net.http.SslError) {
                     h.cancel()
-                    if (e.url == v.url || e.url == v.originalUrl) { erro = true; v.telaErro(e.url, "Conexão não segura", "O certificado deste site é inválido. Por segurança, o Hub não abriu a página.") }
+                    if (e.url == v.url || e.url == v.originalUrl) { erro = true; v.telaErro(e.url, "Conexão não segura".t(), "O certificado deste site é inválido. Por segurança, o Hub não abriu a página.".t()) }
                 }
                 // Renderizador caiu (falta de memória etc.): reabre o app na mesma página em vez de fechar.
                 override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean {
@@ -148,6 +148,8 @@ class MainActivity : Activity() {
             raiz = this
         })
         instalarRadial(casa, raiz) { escolher(it.nome) }
+        if (android.os.Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { if (!voltar()) moveTaskToBack(true) }
+        boasVindas()
         web.requestFocus() // sem teclado aberto ao iniciar
         when {
             estado != null -> { web.restoreState(estado); if (estado.getBoolean("inicio")) mostrarInicio() else { inicio.visibility = View.GONE; atualizarCasa() } }
@@ -181,7 +183,7 @@ class MainActivity : Activity() {
         botao.visibility = if (dentro || eps >= 3) View.VISIBLE else View.GONE
         if (r == null) return
         val esp = r.optJSONArray("especiais")?.length() ?: 0
-        botao.text = "▶ $eps episódios" + (if (esp > 0) " + $esp especiais" else "")
+        botao.text = "▶ %d episódios".t().format(eps) + (if (esp > 0) " + %d especiais".t().format(esp) else "")
     }
 
     // Entrada de histórico/favorito: série + episódio desta página (se ela está na lista).
@@ -200,7 +202,7 @@ class MainActivity : Activity() {
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-    private fun texto(t: String, tam: Float, cor: Int = android.graphics.Color.WHITE) = android.widget.TextView(this).apply { text = t; textSize = tam; setTextColor(cor) }
+    private fun texto(t: String, tam: Float, cor: Int = android.graphics.Color.WHITE) = android.widget.TextView(this).apply { text = t.t(); textSize = tam; setTextColor(cor) }
 
     // Tela inicial estilo IPTV: blocos de atalho + continuar assistindo (nada de sites de anime fixos).
     private fun mostrarInicio() {
@@ -212,6 +214,9 @@ class MainActivity : Activity() {
             for (o in par) addView(bloco(o, ordem++), LinearLayout.LayoutParams(0, dp(132), 1f).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
         secao(col, "Continuar assistindo", hist) { "T" + it.opt("temporada") + " · ep " + numTxt(it.opt("n")) }
+        col.addView(texto("Sobre e privacidade", 13f, 0xFF888888.toInt()).apply {
+            setPadding(0, dp(12), 0, dp(12)); setOnClickListener { inicio.visibility = View.GONE; atualizarCasa(); web.loadUrl("file:///android_asset/sobre.html") }
+        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(36) })
         if (hist.isEmpty()) col.addView(texto("Abra um episódio pelo Navegador: o Hub monta a lista de episódios e guarda aqui onde você parou.", 14f, 0xFFAAAAAA.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(28) })
         exibir(col)
     }
@@ -219,7 +224,7 @@ class MainActivity : Activity() {
     // Bloco do menu: degradê fixo (desenhado uma vez), ícone em traço, toque com ripple e leve encolher.
     private fun bloco(o: Opcao, i: Int) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.START or Gravity.BOTTOM; setPadding(dp(16), dp(14), dp(16), dp(14))
-        isClickable = true; isFocusable = true; contentDescription = o.nome
+        isClickable = true; isFocusable = true; contentDescription = o.nome.t()
         val forma = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(clarear(o.cor), o.cor, escurecer(o.cor))).apply { cornerRadius = dp(22).toFloat() }
         background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF), forma, null)
         elevation = dp(4).toFloat()
@@ -266,10 +271,19 @@ class MainActivity : Activity() {
         else -> mostrarInicio()
     }
 
+    // Primeira abertura: três dicas e pronto (fica salvo que já viu).
+    private fun boasVindas() {
+        val p = getSharedPreferences("hub", MODE_PRIVATE)
+        if (p.getBoolean("viu_boasvindas", false)) return
+        android.app.AlertDialog.Builder(this).setTitle("Bem-vindo ao Hub".t())
+            .setMessage("• Toque na casinha para voltar ao início; segure e arraste para o menu rápido.\n• Abra um site de episódios pelo Navegador: o Hub monta a lista de temporadas para você.\n• Anúncios, rastreadores e pop-ups são bloqueados automaticamente.".t())
+            .setPositiveButton("Começar".t(), null).setOnDismissListener { p.edit().putBoolean("viu_boasvindas", true).apply() }.show()
+    }
+
     private fun pedirEndereco() {
-        val campo = EditText(this).apply { setSingleLine(); hint = "Buscar ou digitar endereço"; imeOptions = EditorInfo.IME_ACTION_GO }
-        val d = android.app.AlertDialog.Builder(this).setTitle("Navegador").setView(campo)
-            .setPositiveButton("Ir") { _, _ -> if (campo.text.isNotBlank()) abrir(campo.text.toString()) }.create()
+        val campo = EditText(this).apply { setSingleLine(); hint = "Buscar ou digitar endereço".t(); imeOptions = EditorInfo.IME_ACTION_GO }
+        val d = android.app.AlertDialog.Builder(this).setTitle("Navegador".t()).setView(campo)
+            .setPositiveButton("Ir".t()) { _, _ -> if (campo.text.isNotBlank()) abrir(campo.text.toString()) }.create()
         campo.setOnEditorActionListener { _, _, _ -> d.dismiss(); if (campo.text.isNotBlank()) abrir(campo.text.toString()); true }
         d.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE); d.show(); campo.requestFocus()
     }
@@ -326,15 +340,17 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(s: Bundle) { super.onSaveInstanceState(s); web.saveState(s); s.putBoolean("inicio", inicio.visibility == View.VISIBLE) }
 
-    override fun onKeyDown(code: Int, e: KeyEvent): Boolean {
-        if (code == KeyEvent.KEYCODE_BACK && telaCheia != null) { web.webChromeClient?.onHideCustomView(); return true }
-        if (code == KeyEvent.KEYCODE_BACK && inicio.visibility == View.VISIBLE && emLista) { mostrarInicio(); return true }
-        if (code == KeyEvent.KEYCODE_BACK && inicio.visibility != View.VISIBLE) {
-            if (web.canGoBack()) web.goBack() else mostrarInicio()
-            return true
-        }
-        return super.onKeyDown(code, e)
+    // Voltar: tela cheia -> lista -> histórico do site -> início. false = deixa o sistema sair do app.
+    private fun voltar(): Boolean {
+        if (telaCheia != null) { web.webChromeClient?.onHideCustomView(); return true }
+        if (inicio.visibility == View.VISIBLE && emLista) { mostrarInicio(); return true }
+        if (inicio.visibility != View.VISIBLE) { if (web.canGoBack()) web.goBack() else mostrarInicio(); return true }
+        return false
     }
+
+    // Android 13+ (obrigatório no alvo 36): KEYCODE_BACK não chega mais; usa OnBackInvokedCallback.
+    override fun onKeyDown(code: Int, e: KeyEvent): Boolean =
+        if (code == KeyEvent.KEYCODE_BACK && android.os.Build.VERSION.SDK_INT < 33 && voltar()) true else super.onKeyDown(code, e)
 }
 
 const val FUNDO = 0xFF141414.toInt()
@@ -349,7 +365,7 @@ fun botaoCasa(c: android.content.Context, acao: () -> Unit) = Button(c).apply {
     background = android.graphics.drawable.LayerDrawable(arrayOf(
         android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF3A3A44.toInt(), 0xFF22222A.toInt())).apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setStroke((1 * d).toInt(), 0x33FFFFFF) },
         Icone("Início"))).apply { setLayerInset(1, (16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt()) }
-    contentDescription = "Início"; setOnClickListener { acao() }
+    contentDescription = "Início".t(); setOnClickListener { acao() }
 }
 
 fun numTxt(n: Any?) = (n as? Number)?.let { if (it.toDouble() % 1 == 0.0) it.toLong().toString() else it.toString() } ?: (n?.toString() ?: "")

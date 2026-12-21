@@ -22,36 +22,36 @@ var pendente: ((Boolean) -> Unit)? = null
 
 fun Activity.perguntar(host: String?, oque: String, perms: Array<String>, fim: (Boolean) -> Unit) {
     var respondeu = false
-    AlertDialog.Builder(this).setTitle(host ?: "Este site").setMessage("Permitir que este site use $oque?")
-        .setPositiveButton("Permitir") { _, _ ->
+    AlertDialog.Builder(this).setTitle(host ?: "Este site".t()).setMessage("Permitir que este site use %s?".t().format(oque))
+        .setPositiveButton("Permitir".t()) { _, _ ->
             respondeu = true
             val faltam = perms.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
             if (faltam.isEmpty()) fim(true) else { pendente = fim; requestPermissions(faltam.toTypedArray(), 8) }
         }
-        .setNegativeButton("Bloquear") { _, _ -> respondeu = true; fim(false) }
+        .setNegativeButton("Bloquear".t()) { _, _ -> respondeu = true; fim(false) }
         .setOnDismissListener { if (!respondeu) fim(false) }.show()
 }
 
 fun Activity.pedirPermissao(r: PermissionRequest) {
-    val mapa = mapOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE to (Manifest.permission.CAMERA to "a câmera"),
-        PermissionRequest.RESOURCE_AUDIO_CAPTURE to (Manifest.permission.RECORD_AUDIO to "o microfone"))
+    val mapa = mapOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE to (Manifest.permission.CAMERA to "a câmera".t()),
+        PermissionRequest.RESOURCE_AUDIO_CAPTURE to (Manifest.permission.RECORD_AUDIO to "o microfone".t()))
     val pedidos = r.resources.filter { it in mapa }
     val drm = r.resources.filter { it == PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID } // vídeo protegido: sem risco à privacidade
     if (pedidos.isEmpty()) { if (drm.isNotEmpty()) r.grant(drm.toTypedArray()) else r.deny(); return }
-    perguntar(r.origin.host, pedidos.joinToString(" e ") { mapa[it]!!.second }, pedidos.map { mapa[it]!!.first }.toTypedArray()) { ok ->
+    perguntar(r.origin.host, pedidos.joinToString(" e ".t()) { mapa[it]!!.second }, pedidos.map { mapa[it]!!.first }.toTypedArray()) { ok ->
         if (ok) r.grant((pedidos + drm).toTypedArray()) else r.deny()
     }
 }
 
 fun Activity.baixar(url: String, ua: String?, disp: String?, mime: String?) {
-    if (!url.startsWith("http")) { Toast.makeText(this, "Este download não é suportado", Toast.LENGTH_SHORT).show(); return }
+    if (!url.startsWith("http")) { Toast.makeText(this, "Este download não é suportado".t(), Toast.LENGTH_SHORT).show(); return }
     if (Build.VERSION.SDK_INT < 29 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
         requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 9)
-        Toast.makeText(this, "Permita o acesso e toque no download de novo", Toast.LENGTH_LONG).show(); return
+        Toast.makeText(this, "Permita o acesso e toque no download de novo".t(), Toast.LENGTH_LONG).show(); return
     }
     val nome = URLUtil.guessFileName(url, disp, mime)
-    AlertDialog.Builder(this).setTitle("Baixar arquivo?").setMessage(nome).setNegativeButton("Cancelar", null)
-        .setPositiveButton("Baixar") { _, _ ->
+    AlertDialog.Builder(this).setTitle("Baixar arquivo?".t()).setMessage(nome).setNegativeButton("Cancelar".t(), null)
+        .setPositiveButton("Baixar".t()) { _, _ ->
             runCatching {
                 val req = DownloadManager.Request(Uri.parse(url)).setMimeType(mime).setTitle(nome)
                     .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
@@ -59,8 +59,8 @@ fun Activity.baixar(url: String, ua: String?, disp: String?, mime: String?) {
                 ua?.let { req.addRequestHeader("User-Agent", it) }
                 CookieManager.getInstance().getCookie(url)?.let { req.addRequestHeader("Cookie", it) }
                 (getSystemService(android.content.Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
-                Toast.makeText(this, "Baixando em Downloads", Toast.LENGTH_SHORT).show()
-            }.onFailure { Toast.makeText(this, "Não foi possível baixar", Toast.LENGTH_SHORT).show() }
+                Toast.makeText(this, "Baixando em Downloads".t(), Toast.LENGTH_SHORT).show()
+            }.onFailure { Toast.makeText(this, "Não foi possível baixar".t(), Toast.LENGTH_SHORT).show() }
         }.show()
 }
 
@@ -71,7 +71,7 @@ fun WebView.telaErro(url: String, titulo: String, detalhe: String) {
 <body style="margin:0;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:32px;box-sizing:border-box;background:#141414;color:#fff;font-family:sans-serif">
 <div style="font-size:44px">⚠</div><h2 style="margin:12px 0 8px">${e(titulo)}</h2>
 <p style="color:#aaa;line-height:1.5;margin:0 0 6px">${e(detalhe)}</p><p style="color:#666;font-size:13px;word-break:break-all">${e(url)}</p>
-<a href="${e(url)}" style="margin-top:20px;align-self:flex-start;background:#1E88E5;color:#fff;text-decoration:none;padding:12px 22px;border-radius:24px">Tentar de novo</a></body>"""
+<a href="${e(url)}" style="margin-top:20px;align-self:flex-start;background:#1E88E5;color:#fff;text-decoration:none;padding:12px 22px;border-radius:24px">${"Tentar de novo".t()}</a></body>"""
     loadDataWithBaseURL(null, html, "text/html", "utf-8", url)
 }
 

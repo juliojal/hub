@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup do Google (Android 6–11): favoritos, histórico e preferências. A lista de bloqueio é baixada de novo. -->
+<full-backup-content>
+    <exclude domain="file" path="bloqueio.bin" />
+</full-backup-content>

@@ -39,7 +39,7 @@ class GaleriaActivity : Activity() {
             textSize = 26f; setTextColor(cor); setPadding(dp(16), dp(8), dp(16), 0)
             fun pinta() { text = if (Guardado.favorito(context, serie)) "★" else "☆" }
             pinta(); setOnClickListener { Guardado.alternarFavorito(context, serie); pinta() }
-            contentDescription = "Favoritar"
+            contentDescription = "Favoritar".t()
         }
         val titulo = TextView(this).apply {
             text = info?.optString("titulo")?.ifBlank { null } ?: "Episódios"
@@ -72,7 +72,7 @@ class GaleriaActivity : Activity() {
         val barraAbas = LinearLayout(this).apply { setPadding(dp(12), dp(8), dp(12), 0) }
         val botoes = abas.mapIndexed { i, (nome, _) ->
             TextView(this).apply {
-                text = nome; textSize = 14f; setTextColor(Color.WHITE); setPadding(dp(14), dp(8), dp(14), dp(8))
+                text = nome.t(); textSize = 14f; setTextColor(Color.WHITE); setPadding(dp(14), dp(8), dp(14), dp(8))
                 setOnClickListener { mostrar(i, abas, grade, barraAbas) }
                 barraAbas.addView(this, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
             }

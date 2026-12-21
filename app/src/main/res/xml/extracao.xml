@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: mesmo conteúdo no backup na nuvem e na transferência para outro aparelho. -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="file" path="bloqueio.bin" /></cloud-backup>
+    <device-transfer><exclude domain="file" path="bloqueio.bin" /></device-transfer>
+</data-extraction-rules>

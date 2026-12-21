@@ -1,0 +1,37 @@
+package hub.navegador
+
+// Tradução sem recursos: o código usa o texto em português como chave; fora de pt mostra inglês.
+// shortcut: só pt/en; com mais idiomas, migrar para res/values-xx/strings.xml.
+private val PT = java.util.Locale.getDefault().language == "pt"
+private val EN = mapOf(
+    "Início" to "Home", "Navegador" to "Browser", "Favoritos" to "Favorites", "Histórico" to "History",
+    "Continuar assistindo" to "Continue watching",
+    "Abra um episódio pelo Navegador: o Hub monta a lista de episódios e guarda aqui onde você parou." to
+        "Open an episode in the Browser: Hub builds the episode list and keeps track of where you stopped.",
+    "Nada aqui ainda." to "Nothing here yet.", "Buscar ou digitar endereço" to "Search or type address", "Ir" to "Go",
+    "Favoritar" to "Favorite", "Especiais" to "Specials",
+    "Link da página copiado: cole no Gemini" to "Page link copied: paste it in Gemini",
+    "Não foi possível abrir a página" to "Couldn't open the page",
+    "Verifique sua conexão ou se o endereço está certo." to "Check your connection or the address.",
+    "Conexão não segura" to "Connection not secure",
+    "O certificado deste site é inválido. Por segurança, o Hub não abriu a página." to "This site's certificate is invalid. For your safety, Hub didn't open the page.",
+    "Tentar de novo" to "Try again", "Este site" to "This site", "Permitir que este site use %s?" to "Allow this site to use %s?",
+    "Permitir" to "Allow", "Bloquear" to "Block", "a câmera" to "the camera", "o microfone" to "the microphone",
+    "sua localização" to "your location", " e " to " and ",
+    "Este download não é suportado" to "This download isn't supported",
+    "Permita o acesso e toque no download de novo" to "Allow access and tap the download again",
+    "Baixar arquivo?" to "Download file?", "Cancelar" to "Cancel", "Baixar" to "Download",
+    "Baixando em Downloads" to "Downloading to Downloads", "Não foi possível baixar" to "Couldn't download",
+    "▶ %d episódios" to "▶ %d episodes", " + %d especiais" to " + %d specials",
+    "Sobre e privacidade" to "About & privacy", "Começar" to "Start",
+    "Bem-vindo ao Hub" to "Welcome to Hub",
+    "• Toque na casinha para voltar ao início; segure e arraste para o menu rápido.\n• Abra um site de episódios pelo Navegador: o Hub monta a lista de temporadas para você.\n• Anúncios, rastreadores e pop-ups são bloqueados automaticamente." to
+        "• Tap the house to go home; hold and drag for the quick menu.\n• Open an episode site in the Browser: Hub builds the season list for you.\n• Ads, trackers and pop-ups are blocked automatically.")
+
+fun String.t(): String {
+    if (PT) return this
+    EN[this]?.let { return it }
+    Regex("^Temporada (.+)$").find(this)?.let { return "Season " + it.groupValues[1] }
+    Regex("^T(\\S+) · ep (.+)$").find(this)?.let { return "S" + it.groupValues[1] + " · ep " + it.groupValues[2] }
+    return this
+}

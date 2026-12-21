@@ -16,7 +16,7 @@ fun abrirGemini(a: Activity, pagina: String?) {
     if (!pagina.isNullOrBlank()) {
         (a.getSystemService(Activity.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
             .setPrimaryClip(android.content.ClipData.newPlainText("link", pagina))
-        Toast.makeText(a, "Link da página copiado: cole no Gemini", Toast.LENGTH_SHORT).show()
+        Toast.makeText(a, "Link da página copiado: cole no Gemini".t(), Toast.LENGTH_SHORT).show()
     }
     a.packageManager.getLaunchIntentForPackage("com.google.android.apps.bard")?.let { return a.startActivity(it) }
     val url = Uri.parse("https://gemini.google.com/app")

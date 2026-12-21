@@ -135,7 +135,10 @@ class MainActivity : Activity() {
         inicio = android.widget.ScrollView(this).apply { setBackgroundColor(FUNDO) }
         val topo = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(FUNDO)
-            setPadding(dp(16), dp(12), dp(16), dp(12)); addView(titulo, LinearLayout.LayoutParams(0, -2, 1f))
+            setPadding(dp(16), dp(12), dp(8), dp(12)); addView(titulo, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(texto("+", 26f).apply { gravity = Gravity.CENTER; contentDescription = "Salvar página".t()
+                background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF), null, android.graphics.drawable.ShapeDrawable(android.graphics.drawable.shapes.OvalShape()))
+                setOnClickListener { salvarPagina(web.title ?: "") } }, LinearLayout.LayoutParams(dp(44), dp(44)))
         }
         val pagina = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -156,6 +159,7 @@ class MainActivity : Activity() {
         web.requestFocus() // sem teclado aberto ao iniciar
         when {
             estado != null -> { web.restoreState(estado); if (estado.getBoolean("inicio")) mostrarInicio() else { inicio.visibility = View.GONE; atualizarCasa() } }
+            receberHub(intent) -> {}
             entrada(intent) != null -> abrir(entrada(intent)!!)
             else -> mostrarInicio()
         }
@@ -276,6 +280,7 @@ class MainActivity : Activity() {
         "Favoritos" -> mostrarLista("Favoritos", Guardado.visiveis(this, "favoritos"))
         "Histórico" -> mostrarLista("Histórico", Guardado.visiveis(this, "historico"))
         "Ferramentas" -> ferramentas()
+        "Salvos" -> mostrarSalvos()
         else -> mostrarInicio()
     }
 
@@ -347,6 +352,86 @@ class MainActivity : Activity() {
                         }.show() }
             }.show()
     }
+    // Link compartilhado do Hub (hub://abrir?u=...&n=...): abre a página e oferece salvar com o nome recebido.
+    private fun receberHub(i: android.content.Intent?): Boolean {
+        val d = i?.data ?: return false
+        if (d.scheme != "hub") return false
+        val u = d.getQueryParameter("u")?.takeIf { it.startsWith("http://") || it.startsWith("https://") } ?: return false
+        abrir(u); salvarPagina(d.getQueryParameter("n") ?: "", u)
+        return true
+    }
+
+    // "+": salvar a página com nome e grupo (escolhe um existente ou cria).
+    private fun salvarPagina(sugestao: String, urlFixa: String? = null, antigo: JSONObject? = null) {
+        val url = urlFixa ?: antigo?.optString("url") ?: web.url ?: return
+        if (!url.startsWith("http")) return
+        var grupo = antigo?.optString("grupo") ?: Guardado.grupos(this).firstOrNull() ?: "Geral".t()
+        val nome = EditText(this).apply { setSingleLine(); setText(antigo?.optString("nome") ?: sugestao); hint = "Nome".t(); selectAll() }
+        val bGrupo = texto("", 16f, 0xFF64B5F6.toInt()).apply { setPadding(0, dp(16), 0, dp(8)) }
+        fun mostrarGrupo() { bGrupo.text = "Grupo: %s ▾".t().format(grupo) }
+        mostrarGrupo()
+        bGrupo.setOnClickListener {
+            val gs = (Guardado.grupos(this) + grupo).distinct()
+            android.app.AlertDialog.Builder(this).setTitle("Grupo".t()).setItems((gs + "+ Novo grupo".t()).toTypedArray()) { _, k ->
+                if (k < gs.size) { grupo = gs[k]; mostrarGrupo() } else {
+                    val campo = EditText(this).apply { setSingleLine(); hint = "Ex.: Receitas".t() }
+                    android.app.AlertDialog.Builder(this).setTitle("Novo grupo".t()).setView(campo)
+                        .setPositiveButton("Criar".t()) { _, _ -> campo.text.toString().trim().takeIf { it.isNotEmpty() }?.let { grupo = it; mostrarGrupo() } }.show()
+                }
+            }.show()
+        }
+        val caixa = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0); addView(nome); addView(bGrupo) }
+        android.app.AlertDialog.Builder(this).setTitle((if (antigo == null) "Salvar página" else "Editar").t()).setView(caixa)
+            .setNegativeButton("Cancelar".t(), null)
+            .setPositiveButton("Salvar".t()) { _, _ ->
+                val item = JSONObject().put("nome", nome.text.toString().trim().ifEmpty { sugestao.ifEmpty { url } }).put("url", url).put("grupo", grupo).put("capa", antigo?.optString("capa") ?: "")
+                Guardado.guardarSalvo(this, item)
+                if (antigo != null) mostrarSalvos()
+                else if (android.net.Uri.parse(web.url ?: "").host == android.net.Uri.parse(url).host) web.evaluateJavascript(PEGAR_CAPA) { r -> // capa da página (og:image), se tiver
+                    runCatching { org.json.JSONTokener(r).nextValue() as String }.getOrNull()?.takeIf { it.startsWith("http") }?.let { Guardado.guardarSalvo(this, item.put("capa", it)) }
+                }
+                android.widget.Toast.makeText(this, "Salvo em %s".t().format(grupo), android.widget.Toast.LENGTH_SHORT).show()
+            }.show()
+    }
+
+    // Salvos: cards por grupo; ⋮ abre compartilhar / editar / apagar.
+    private fun mostrarSalvos() {
+        val col = coluna("Salvos"); col.tag = "lista"
+        val itens = Guardado.lista(this, "salvos")
+        if (itens.isEmpty()) col.addView(texto("Toque no + no topo de qualquer página para salvá-la aqui.", 14f, 0xFFAAAAAA.toInt()))
+        for ((g, lista) in itens.groupBy { it.optString("grupo") }) {
+            col.addView(texto(g, 19f).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(20); bottomMargin = dp(8) })
+            for (fila in lista.chunked(2)) col.addView(LinearLayout(this).apply {
+                for (it in fila) addView(cartaoSalvo(it), LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(dp(4), dp(6), dp(4), dp(6)) })
+                if (fila.size == 1) addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+            })
+        }
+        exibir(col)
+    }
+
+    private fun cartaoSalvo(it: JSONObject) = FrameLayout(this).apply {
+        val c = cartao(it, android.net.Uri.parse(it.optString("url")).host?.removePrefix("www.") ?: "")
+        ((c.getChildAt(1)) as android.widget.TextView).text = it.optString("nome") // cartao() usa "titulo"
+        addView(c)
+        addView(texto("⋮", 22f).apply {
+            gravity = Gravity.CENTER; contentDescription = "Opções".t()
+            background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0x99000000.toInt()) }
+            setOnClickListener { _ -> opcoesSalvo(it) }
+        }, FrameLayout.LayoutParams(dp(36), dp(36), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(6), dp(6), 0) })
+    }
+
+    private fun opcoesSalvo(it: JSONObject) {
+        android.app.AlertDialog.Builder(this).setTitle(it.optString("nome"))
+            .setItems(arrayOf("Compartilhar".t(), "Editar".t(), "Apagar".t())) { _, k ->
+                when (k) {
+                    0 -> startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(android.content.Intent.EXTRA_TEXT, it.optString("nome") + "\n" + linkHub(it.optString("nome"), it.optString("url"))), "Compartilhar".t()))
+                    1 -> salvarPagina("", antigo = it)
+                    else -> { Guardado.apagarSalvo(this, it.optString("url")); mostrarSalvos() }
+                }
+            }.show()
+    }
+
     private fun mostrarCofre() = mostrarLista("Cofre", Guardado.cofre(this))
 
     private fun secao(col: LinearLayout, nome: String, itens: List<JSONObject>, sub: (JSONObject) -> String) {
@@ -365,7 +450,7 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(i: android.content.Intent) {
         super.onNewIntent(i)
-        if (i.action == INICIO) escolher(i.getStringExtra("opcao") ?: "Início") else entrada(i)?.let(::abrir)
+        if (i.action == INICIO) escolher(i.getStringExtra("opcao") ?: "Início") else if (!receberHub(i)) entrada(i)?.let(::abrir)
     }
 
     private fun abrir(t: String) {

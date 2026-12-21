@@ -121,6 +121,13 @@ const val SEM_COOKIES = """(function(){if(document.getElementById('__hubck'))ret
 const val MODO_LEITURA = """(function(){var m=null,b=0;document.querySelectorAll('article,main,section,div').forEach(function(e){var t=0;e.querySelectorAll(':scope>p').forEach(function(p){t+=p.innerText.length});if(t>b){b=t;m=e}});if(!m||b<300)return false;var t=document.title,c=m.cloneNode(true);c.querySelectorAll('script,style,iframe,aside,nav,form,button').forEach(function(e){e.remove()});document.documentElement.innerHTML='<head><meta name=viewport content="width=device-width,initial-scale=1"><style>body{background:#141414;color:#ddd;font:19px/1.65 serif;max-width:40em;margin:auto;padding:16px 18px 100px}h1{font:600 26px/1.25 sans-serif;color:#fff}a{color:#64B5F6}img{max-width:100%;height:auto}</style></head><body><h1></h1></body>';document.querySelector('h1').textContent=t;document.body.appendChild(c);scrollTo(0,0);return true})()"""
 const val PAUSAR = "document.querySelectorAll('video,audio').forEach(function(m){m.pause()})"
 
+// Link "do Hub" para compartilhar: página ponte no GitHub Pages (docs/abrir.html) abre o app ou manda à Play Store.
+// Os dados vão depois do # (não chegam a servidor nenhum).
+// shortcut: endereço fixo; trocar SEU-USUARIO pelo usuário do GitHub onde a pasta docs/ for publicada.
+const val LINK_HUB = "https://SEU-USUARIO.github.io/hub/abrir.html"
+fun linkHub(nome: String, url: String) = LINK_HUB + "#n=" + Uri.encode(nome) + "&u=" + Uri.encode(url)
+const val PEGAR_CAPA = """(function(){var m=document.querySelector('meta[property="og:image"],meta[name="twitter:image"]');return m?m.content:''})()"""
+
 // Link para app externo (intent:, market:, tel: ...): só abre com toque do usuário e nunca mira componente interno.
 fun Activity.abrirExterno(u: String) {
     runCatching {

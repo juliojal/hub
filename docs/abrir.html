@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abrir no Hub</title>
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;background:#141414;color:#fff;font-family:sans-serif;padding:24px;box-sizing:border-box;text-align:center}
+h1{font-size:22px;margin:0}p{color:#aaa;margin:0;max-width:28em;line-height:1.5}a.b{background:#00897B;color:#fff;text-decoration:none;padding:14px 26px;border-radius:28px;font-weight:600}</style>
+<h1 id="t">Página compartilhada pelo Hub</h1>
+<p>Para ver, abra no app Hub — leve, sem anúncios e sem rastreio.</p>
+<a class="b" id="abrir" href="#">Abrir no Hub</a>
+<p id="sem" style="font-size:13px">Ainda não tem? O botão leva para a instalação.</p>
+<script>
+// Dados só no # (não vão para o servidor). Android: intent:// abre o app; sem o app, o Chrome vai para a instalação.
+var LOJA = "https://play.google.com/store/apps/details?id=hub.navegador"; // antes da Play Store: trocar pela página de Releases do GitHub
+var q = new URLSearchParams(location.hash.slice(1)), n = q.get("n") || "", u = q.get("u") || "";
+if (n) document.getElementById("t").textContent = n;
+var alvo = /^https?:\/\//.test(u) && /android/i.test(navigator.userAgent)
+  ? "intent://abrir?u=" + encodeURIComponent(u) + "&n=" + encodeURIComponent(n) + "#Intent;scheme=hub;package=hub.navegador;S.browser_fallback_url=" + encodeURIComponent(LOJA) + ";end"
+  : LOJA;
+document.getElementById("abrir").href = alvo;
+</script>
+</html>

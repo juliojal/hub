@@ -32,6 +32,7 @@ class Icone(private val nome: String, cor: Int = 0xFFFFFFFF.toInt()) : Drawable(
             "IA" -> { // brilho de 4 pontas
                 moveTo(12f, 3f); quadTo(13f, 11f, 21f, 12f); quadTo(13f, 13f, 12f, 21f); quadTo(11f, 13f, 3f, 12f); quadTo(11f, 11f, 12f, 3f); close()
             }
+            "Salvos" -> { moveTo(7f, 3.5f); lineTo(17f, 3.5f); lineTo(17f, 20.5f); lineTo(12f, 16.5f); lineTo(7f, 20.5f); close() } // marcador
             "Ferramentas" -> { // três controles deslizantes
                 for ((y, x) in listOf(6f to 15f, 12f to 9f, 18f to 13f)) { moveTo(4f, y); lineTo(20f, y); addCircle(x, y, 2f, Path.Direction.CW) }
             }

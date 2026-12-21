@@ -21,6 +21,7 @@ val OPCOES = listOf(
     Opcao("⌂", "Início", 0xFF555555.toInt()),
     Opcao("★", "Favoritos", 0xFFF9A825.toInt()),
     Opcao("🕘", "Histórico", 0xFF43A047.toInt()),
+    Opcao("+", "Salvos", 0xFF00897B.toInt()),
     Opcao("☰", "Ferramentas", 0xFF8E24AA.toInt()))
 
 // Leque em semicírculo acima da casinha; o item na direção do dedo cresce.

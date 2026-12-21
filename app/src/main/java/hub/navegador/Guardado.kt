@@ -35,6 +35,12 @@ object Guardado {
         return !tem
     }
 
+    // Páginas salvas pelo "+": {nome, url, grupo, capa}. Uma entrada por URL, mais recente primeiro.
+    fun guardarSalvo(c: Context, item: JSONObject) =
+        salvar(c, "salvos", listOf(item) + lista(c, "salvos").filter { it.optString("url") != item.optString("url") })
+    fun apagarSalvo(c: Context, url: String) = salvar(c, "salvos", lista(c, "salvos").filter { it.optString("url") != url })
+    fun grupos(c: Context) = lista(c, "salvos").map { it.optString("grupo") }.filter { it.isNotEmpty() }.distinct()
+
     fun favorito(c: Context, item: JSONObject) = lista(c, "favoritos").any { chave(it) == chave(item) }
     fun alternarFavorito(c: Context, item: JSONObject): Boolean {
         val l = lista(c, "favoritos"); val tem = l.any { chave(it) == chave(item) }

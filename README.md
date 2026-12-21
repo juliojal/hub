@@ -52,3 +52,7 @@ Hub is a tiny Android browser written in plain Kotlin with native Views and zero
 - Asks before any site uses camera, microphone or location. No server, no telemetry.
 
 Build with `./gradlew assembleDebug`. See the Portuguese section for release signing and the share-link page.
+
+## Licença
+
+MIT — veja [LICENSE](LICENSE).

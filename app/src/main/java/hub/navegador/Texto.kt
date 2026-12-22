@@ -40,6 +40,10 @@ private val EN = mapOf(
     "Vídeos sem anúncios, áudio em segundo plano" to "Ad-free videos, background audio", "Qualquer site, sem rastreio" to "Any site, no tracking",
     "Suas séries marcadas" to "Your bookmarked series", "Todos os episódios vistos" to "Every episode watched",
     "Páginas guardadas em grupos" to "Pages saved in groups", "Leitura, timer, PDF e mais" to "Reading, timer, PDF and more",
+    "Alertas" to "Alerts", "Novo episódio deve ter saído" to "A new episode should be out", "Avisar novo episódio" to "Alert on new episode",
+    "Remover alerta" to "Remove alert", "Alerta removido" to "Alert removed", "Em que dia sai o episódio?" to "Which day does the episode come out?",
+    "Alerta: %s às %02d:%02d" to "Alert: %s at %02d:%02d", "Domingo" to "Sunday", "Segunda" to "Monday", "Terça" to "Tuesday",
+    "Quarta" to "Wednesday", "Quinta" to "Thursday", "Sexta" to "Friday", "Sábado" to "Saturday",
     "Sobre e privacidade" to "About & privacy", "Começar" to "Start",
     "Bem-vindo ao Hub" to "Welcome to Hub",
     "• Toque na casinha para voltar ao início; segure e arraste para o menu rápido.\n• Abra um site de episódios pelo Navegador: o Hub monta a lista de temporadas para você.\n• Anúncios, rastreadores e pop-ups são bloqueados automaticamente." to

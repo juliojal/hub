@@ -344,6 +344,7 @@ class MainActivity : Activity() {
     private fun atualizarCasa() {
         casa.visibility = if (telaCheia == null && (inicio.visibility != View.VISIBLE || emLista)) View.VISIBLE else View.GONE
         barra.visibility = if (telaCheia == null && inicio.visibility == View.VISIBLE && !emLista) View.VISIBLE else View.GONE
+        ia.visibility = if (telaCheia == null && barra.visibility != View.VISIBLE) View.VISIBLE else View.GONE
     }
     private lateinit var barra: LinearLayout
     // Barra inferior do início: Hub, Buscar, Salvos, Menu.
@@ -417,11 +418,28 @@ class MainActivity : Activity() {
         // Segurar: mover para o cofre / tirar dele.
         setOnLongClickListener { _ ->
             val dentro = Guardado.estaNoCofre(context, it)
+            val al = Alarme.de(context, it.optString("url"))
+            val alerta = if (al == null) "Avisar novo episódio".t() else "Remover alerta".t() + " (" + DIAS[al.optInt("dia") - 1].t() + " " + "%02d:%02d".format(al.optInt("hora"), al.optInt("min")) + ")"
             android.app.AlertDialog.Builder(context).setTitle(it.optString("titulo"))
-                .setItems(arrayOf((if (dentro) "Tirar do cofre" else "Mover para o cofre").t())) { _, _ ->
-                    Guardado.alternarCofre(context, it); if (dentro) mostrarCofre() else mostrarInicio()
+                .setItems(arrayOf((if (dentro) "Tirar do cofre" else "Mover para o cofre").t(), alerta)) { _, q ->
+                    if (q == 0) { Guardado.alternarCofre(context, it); if (dentro) mostrarCofre() else mostrarInicio() }
+                    else if (al != null) { Alarme.remover(context, it.optString("url")); android.widget.Toast.makeText(context, "Alerta removido".t(), 0).show() }
+                    else pedirAlerta(it)
                 }.show(); true
         }
+    }
+
+    // Alerta semanal: escolhe o dia e a hora em que o episódio costuma sair.
+    private val DIAS = listOf("Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado")
+    private fun pedirAlerta(it: JSONObject) {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 9)
+        android.app.AlertDialog.Builder(this).setTitle("Em que dia sai o episódio?".t()).setItems(DIAS.map { d -> d.t() }.toTypedArray()) { _, d ->
+            android.app.TimePickerDialog(this, { _, h, m ->
+                Alarme.definir(this, it.optString("titulo"), it.optString("url"), d + 1, h, m)
+                android.widget.Toast.makeText(this, "Alerta: %s às %02d:%02d".t().format(DIAS[d].t(), h, m), 1).show()
+            }, 20, 0, true).show()
+        }.show()
     }
 
     // Cofre: pede digital/rosto ou o bloqueio de tela do aparelho; sem bloqueio configurado, não abre.

@@ -123,8 +123,8 @@ const val PAUSAR = "document.querySelectorAll('video,audio').forEach(function(m)
 
 // Link "do Hub" para compartilhar: página ponte no GitHub Pages (docs/abrir.html) abre o app ou manda à Play Store.
 // Os dados vão depois do # (não chegam a servidor nenhum).
-// shortcut: endereço fixo; trocar SEU-USUARIO pelo usuário do GitHub onde a pasta docs/ for publicada.
-const val LINK_HUB = "https://SEU-USUARIO.github.io/hub/abrir.html"
+// shortcut: endereço fixo; trocar juliojal pelo usuário do GitHub onde a pasta docs/ for publicada.
+const val LINK_HUB = "https://juliojal.github.io/hub/abrir.html"
 fun linkHub(nome: String, url: String) = LINK_HUB + "#n=" + Uri.encode(nome) + "&u=" + Uri.encode(url)
 const val PEGAR_CAPA = """(function(){var m=document.querySelector('meta[property="og:image"],meta[name="twitter:image"]');return m?m.content:''})()"""
 

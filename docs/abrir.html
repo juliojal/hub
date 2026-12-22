@@ -9,7 +9,7 @@ h1{font-size:22px;margin:0}p{color:#aaa;margin:0;max-width:28em;line-height:1.5}
 <p id="sem" style="font-size:13px">Ainda não tem? O botão leva para a instalação.</p>
 <script>
 // Dados só no # (não vão para o servidor). Android: intent:// abre o app; sem o app, o Chrome vai para a instalação.
-var LOJA = "https://play.google.com/store/apps/details?id=hub.navegador"; // antes da Play Store: trocar pela página de Releases do GitHub
+var LOJA = "https://github.com/juliojal/hub/releases/latest"; // ao lançar na Play Store: trocar pelo link da loja
 var q = new URLSearchParams(location.hash.slice(1)), n = q.get("n") || "", u = q.get("u") || "";
 if (n) document.getElementById("t").textContent = n;
 var alvo = /^https?:\/\//.test(u) && /android/i.test(navigator.userAgent)

@@ -12,7 +12,7 @@ import android.net.Uri
 import org.json.JSONObject
 import java.util.Calendar
 
-// Alerta semanal por série: o usuário diz o dia/hora em que sai o episódio e o Hub avisa.
+// Alerta semanal por série: o usuário diz o dia/hora em que sai o episódio e o Retoma avisa.
 // shortcut: não confere o site (exigiria WebView em segundo plano); só lembra no horário escolhido.
 // Alarme inexato (sem permissão de alarme exato): pode atrasar alguns minutos.
 class Alarme : BroadcastReceiver() {
@@ -26,7 +26,7 @@ class Alarme : BroadcastReceiver() {
         nm.createNotificationChannel(NotificationChannel("alertas", "Alertas".t(), NotificationManager.IMPORTANCE_DEFAULT))
         val abrir = PendingIntent.getActivity(c, rc, Intent(Intent.ACTION_VIEW, Uri.parse(url), c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         nm.notify(rc,Notification.Builder(c, "alertas").setSmallIcon(R.drawable.ic_play)
-            .setContentTitle(a.optString("titulo").ifEmpty { "Hub" }).setContentText("Novo episódio deve ter saído".t())
+            .setContentTitle(a.optString("titulo").ifEmpty { "Retoma" }).setContentText("Novo episódio deve ter saído".t())
             .setContentIntent(abrir).setAutoCancel(true).build())
         agendar(c, a) // próxima semana
     }

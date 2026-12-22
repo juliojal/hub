@@ -85,7 +85,7 @@ class MainActivity : Activity() {
                 // Nunca ignora certificado inválido: cancela e explica (exigência da Play Store).
                 override fun onReceivedSslError(v: WebView, h: android.webkit.SslErrorHandler, e: android.net.http.SslError) {
                     h.cancel()
-                    if (e.url == v.url || e.url == v.originalUrl) { erro = true; v.telaErro(e.url, "Conexão não segura".t(), "O certificado deste site é inválido. Por segurança, o Hub não abriu a página.".t()) }
+                    if (e.url == v.url || e.url == v.originalUrl) { erro = true; v.telaErro(e.url, "Conexão não segura".t(), "O certificado deste site é inválido. Por segurança, o Retoma não abriu a página.".t()) }
                 }
                 // Renderizador caiu (falta de memória etc.): reabre o app na mesma página em vez de fechar.
                 override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean {
@@ -244,7 +244,7 @@ class MainActivity : Activity() {
         // Cabeçalho: marca + tamanho real do APK instalado.
         col.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(texto("HUB", 30f).apply { typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL); letterSpacing = 0.04f })
+            addView(texto("RETOMA", 30f).apply { typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL); letterSpacing = 0.04f })
             val kb = java.io.File(applicationInfo.sourceDir).length() / 1024
             addView(pilula("Ultra leve".t() + " · " + kb + " KB", 0xFF1F2A3A.toInt(), 0xFF7FB2FF.toInt()), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4); bottomMargin = dp(16) })
@@ -273,7 +273,7 @@ class MainActivity : Activity() {
             col.addView(texto("Ver histórico →", 13f, 0xFF7FB2FF.toInt()).apply { setPadding(0, dp(10), 0, dp(4)); setOnClickListener { escolher("Histórico") } })
         }
         // Catálogo com filtro por pílulas.
-        col.addView(texto("Catálogo do Hub", 19f).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(28); bottomMargin = dp(10) })
+        col.addView(texto("Catálogo do Retoma", 19f).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(28); bottomMargin = dp(10) })
         val grade = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val pilulas = LinearLayout(this)
         val cats = listOf("Tudo") + CATALOGO.map { it.third }.distinct()
@@ -358,11 +358,11 @@ class MainActivity : Activity() {
         ia.visibility = if (telaCheia == null && barra.visibility != View.VISIBLE) View.VISIBLE else View.GONE
     }
     private lateinit var barra: LinearLayout
-    // Barra inferior do início: Hub, Buscar, Salvos, Menu.
+    // Barra inferior do início: Retoma, Buscar, Salvos, Menu.
     private fun barraInferior() = LinearLayout(this).apply {
         setBackgroundColor(0xFF101318.toInt()); elevation = dp(8).toFloat()
         for ((rot, ic, acao) in listOf<Triple<String, String, () -> Unit>>(
-            Triple("Hub", "Início", { mostrarInicio() }),
+            Triple("Retoma", "Início", { mostrarInicio() }),
             Triple("Buscar", "Navegador", { busca?.let { it.requestFocus(); getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(it, 0) } }),
             Triple("Salvos", "Salvos", { mostrarSalvos() }),
             Triple("Menu", "Ferramentas", { ferramentas() })))
@@ -401,8 +401,8 @@ class MainActivity : Activity() {
     private fun boasVindas() {
         val p = getSharedPreferences("hub", MODE_PRIVATE)
         if (p.getBoolean("viu_boasvindas", false)) return
-        android.app.AlertDialog.Builder(this).setTitle("Bem-vindo ao Hub".t())
-            .setMessage("• Toque na casinha para voltar ao início; segure e arraste para o menu rápido.\n• Abra um site de episódios pelo Navegador: o Hub monta a lista de temporadas para você.\n• Anúncios, rastreadores e pop-ups são bloqueados automaticamente.".t())
+        android.app.AlertDialog.Builder(this).setTitle("Bem-vindo ao Retoma".t())
+            .setMessage("• Toque na casinha para voltar ao início; segure e arraste para o menu rápido.\n• Abra um site de episódios pelo Navegador: o Retoma monta a lista de temporadas para você.\n• Anúncios, rastreadores e pop-ups são bloqueados automaticamente.".t())
             .setPositiveButton("Começar".t(), null).setOnDismissListener { p.edit().putBoolean("viu_boasvindas", true).apply() }.show()
     }
 
@@ -482,7 +482,7 @@ class MainActivity : Activity() {
                         }.show() }
             }.show()
     }
-    // Link compartilhado do Hub (hub://abrir?u=...&n=...): abre a página e oferece salvar com o nome recebido.
+    // Link compartilhado do Retoma (hub://abrir?u=...&n=...): abre a página e oferece salvar com o nome recebido.
     private fun receberHub(i: android.content.Intent?): Boolean {
         val d = i?.data ?: return false
         if (d.scheme != "hub") return false

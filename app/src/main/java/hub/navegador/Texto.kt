@@ -6,15 +6,15 @@ private val PT = java.util.Locale.getDefault().language == "pt"
 private val EN = mapOf(
     "Início" to "Home", "Navegador" to "Browser", "Favoritos" to "Favorites", "Histórico" to "History",
     "Continuar assistindo" to "Continue watching",
-    "Abra um episódio pelo Navegador: o Hub monta a lista de episódios e guarda aqui onde você parou." to
-        "Open an episode in the Browser: Hub builds the episode list and keeps track of where you stopped.",
+    "Abra um episódio pelo Navegador: o Retoma monta a lista de episódios e guarda aqui onde você parou." to
+        "Open an episode in the Browser: Retoma builds the episode list and keeps track of where you stopped.",
     "Nada aqui ainda." to "Nothing here yet.", "Buscar ou digitar endereço" to "Search or type address", "Ir" to "Go",
     "Favoritar" to "Favorite", "Especiais" to "Specials",
     "Link da página copiado: cole no Gemini" to "Page link copied: paste it in Gemini",
     "Não foi possível abrir a página" to "Couldn't open the page",
     "Verifique sua conexão ou se o endereço está certo." to "Check your connection or the address.",
     "Conexão não segura" to "Connection not secure",
-    "O certificado deste site é inválido. Por segurança, o Hub não abriu a página." to "This site's certificate is invalid. For your safety, Hub didn't open the page.",
+    "O certificado deste site é inválido. Por segurança, o Retoma não abriu a página." to "This site's certificate is invalid. For your safety, Retoma didn't open the page.",
     "Tentar de novo" to "Try again", "Este site" to "This site", "Permitir que este site use %s?" to "Allow this site to use %s?",
     "Permitir" to "Allow", "Bloquear" to "Block", "a câmera" to "the camera", "o microfone" to "the microphone",
     "sua localização" to "your location", " e " to " and ",
@@ -35,7 +35,7 @@ private val EN = mapOf(
     "Criar" to "Create", "Salvo em %s" to "Saved to %s", "Compartilhar" to "Share", "Apagar" to "Delete", "Opções" to "Options",
     "Toque no + no topo de qualquer página para salvá-la aqui." to "Tap + at the top of any page to save it here.",
     "Ultra leve" to "Ultra light", "Buscar ou digitar URL" to "Search or type URL", "Bloqueados" to "Blocked", "Economizados" to "Saved data",
-    "Continuar de onde parou" to "Pick up where you left off", "Ver histórico →" to "See history →", "Catálogo do Hub" to "Hub catalog",
+    "Continuar de onde parou" to "Pick up where you left off", "Ver histórico →" to "See history →", "Catálogo do Retoma" to "Retoma catalog",
     "Tudo" to "All", "Vídeos" to "Videos", "Séries" to "Series", "Leitura" to "Reading", "Buscar" to "Search", "Menu" to "Menu",
     "Vídeos sem anúncios, áudio em segundo plano" to "Ad-free videos, background audio", "Qualquer site, sem rastreio" to "Any site, no tracking",
     "Suas séries marcadas" to "Your bookmarked series", "Todos os episódios vistos" to "Every episode watched",
@@ -46,9 +46,9 @@ private val EN = mapOf(
     "Quarta" to "Wednesday", "Quinta" to "Thursday", "Sexta" to "Friday", "Sábado" to "Saturday",
     "Receita" to "Recipe", "Rende" to "Serves", "Ingredientes" to "Ingredients", "Modo de preparo" to "Method",
     "Sobre e privacidade" to "About & privacy", "Começar" to "Start",
-    "Bem-vindo ao Hub" to "Welcome to Hub",
-    "• Toque na casinha para voltar ao início; segure e arraste para o menu rápido.\n• Abra um site de episódios pelo Navegador: o Hub monta a lista de temporadas para você.\n• Anúncios, rastreadores e pop-ups são bloqueados automaticamente." to
-        "• Tap the house to go home; hold and drag for the quick menu.\n• Open an episode site in the Browser: Hub builds the season list for you.\n• Ads, trackers and pop-ups are blocked automatically.")
+    "Bem-vindo ao Retoma" to "Welcome to Retoma",
+    "• Toque na casinha para voltar ao início; segure e arraste para o menu rápido.\n• Abra um site de episódios pelo Navegador: o Retoma monta a lista de temporadas para você.\n• Anúncios, rastreadores e pop-ups são bloqueados automaticamente." to
+        "• Tap the house to go home; hold and drag for the quick menu.\n• Open an episode site in the Browser: Retoma builds the season list for you.\n• Ads, trackers and pop-ups are blocked automatically.")
 
 fun String.t(): String {
     if (PT) return this

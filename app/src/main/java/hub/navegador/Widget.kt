@@ -21,7 +21,7 @@ class Widget : AppWidgetProvider() {
             val ult = Guardado.visiveis(c, "historico").firstOrNull()
             val v = RemoteViews(c.packageName, R.layout.widget)
             v.setTextViewText(R.id.w_rotulo, "Continuar assistindo".t())
-            v.setTextViewText(R.id.w_titulo, ult?.optString("titulo")?.ifEmpty { null } ?: "Hub")
+            v.setTextViewText(R.id.w_titulo, ult?.optString("titulo")?.ifEmpty { null } ?: "Retoma")
             v.setTextViewText(R.id.w_ep, if (ult == null) "Nada aqui ainda.".t() else ("T" + ult.opt("temporada") + " · ep " + numTxt(ult.opt("n"))).t())
             val i = if (ult == null) Intent(c, MainActivity::class.java)
                     else Intent(Intent.ACTION_VIEW, Uri.parse(ult.optString("url")), c, MainActivity::class.java)

@@ -69,7 +69,7 @@ fun Activity.baixar(url: String, ua: String?, disp: String?, mime: String?) {
         }.show()
 }
 
-// Página de erro no visual do Hub (rede fora, site inexistente, certificado inválido).
+// Página de erro no visual do Retoma (rede fora, site inexistente, certificado inválido).
 fun WebView.telaErro(url: String, titulo: String, detalhe: String) {
     val e = { s: String -> Html.escapeHtml(s) }
     val html = """<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>${e(titulo)}</title>
@@ -123,7 +123,7 @@ const val SEM_COOKIES = """(function(){if(document.getElementById('__hubck'))ret
 const val MODO_LEITURA = """(function(){var m=null,b=0;document.querySelectorAll('article,main,section,div').forEach(function(e){var t=0;e.querySelectorAll(':scope>p').forEach(function(p){t+=p.innerText.length});if(t>b){b=t;m=e}});if(!m||b<300)return false;var t=document.title,c=m.cloneNode(true);c.querySelectorAll('script,style,iframe,aside,nav,form,button').forEach(function(e){e.remove()});document.documentElement.innerHTML='<head><meta name=viewport content="width=device-width,initial-scale=1"><style>body{background:#141414;color:#ddd;font:19px/1.65 serif;max-width:40em;margin:auto;padding:16px 18px 100px}h1{font:600 26px/1.25 sans-serif;color:#fff}a{color:#64B5F6}img{max-width:100%;height:auto}</style></head><body><h1></h1></body>';document.querySelector('h1').textContent=t;document.body.appendChild(c);scrollTo(0,0);return true})()"""
 const val PAUSAR = "document.querySelectorAll('video,audio').forEach(function(m){m.pause()})"
 
-// Link "do Hub" para compartilhar: página ponte no GitHub Pages (docs/abrir.html) abre o app ou manda à Play Store.
+// Link "do Retoma" para compartilhar: página ponte no GitHub Pages (docs/abrir.html) abre o app ou manda à Play Store.
 // Os dados vão depois do # (não chegam a servidor nenhum).
 // shortcut: endereço fixo; trocar juliojal pelo usuário do GitHub onde a pasta docs/ for publicada.
 const val LINK_HUB = "https://juliojal.github.io/hub/abrir.html"

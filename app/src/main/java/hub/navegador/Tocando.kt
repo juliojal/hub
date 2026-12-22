@@ -31,7 +31,7 @@ class Tocando : Service() {
         fun pi(a: String) = PendingIntent.getService(this, a.hashCode(), Intent(this, Tocando::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE)
         val acao = if (tocando) Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_media_pause), "Pausar".t(), pi("pausar")).build()
                    else Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_media_play), "Continuar".t(), pi("tocar")).build()
-        val n = Notification.Builder(this, "midia").setSmallIcon(R.drawable.ic_play).setContentTitle(titulo.ifEmpty { "Hub" })
+        val n = Notification.Builder(this, "midia").setSmallIcon(R.drawable.ic_play).setContentTitle(titulo.ifEmpty { "Retoma" })
             .setContentText((if (tocando) "Tocando em segundo plano" else "Pausado").t()).setOngoing(tocando).addAction(acao)
             .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             .setStyle(Notification.MediaStyle().setShowActionsInCompactView(0)).build()

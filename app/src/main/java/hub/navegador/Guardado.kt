@@ -12,7 +12,7 @@ object Guardado {
         runCatching { JSONArray(prefs(c).getString(k, "[]")) }.getOrDefault(JSONArray())
             .let { a -> (0 until a.length()).map(a::getJSONObject) }
     private fun salvar(c: Context, k: String, l: List<JSONObject>) = prefs(c).edit().putString(k, JSONArray(l).toString()).apply()
-    private fun chave(o: JSONObject) = o.optString("titulo") + "|" + runCatching { java.net.URI(o.optString("url")).host }.getOrNull()
+    fun chave(o: JSONObject) = o.optString("titulo") + "|" + runCatching { java.net.URI(o.optString("url")).host }.getOrNull()
 
     // Mais recente primeiro; uma entrada por série; no máximo 50.
     fun assistiu(c: Context, item: JSONObject) {

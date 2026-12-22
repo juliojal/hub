@@ -35,8 +35,10 @@ class MainActivity : Activity() {
         set(v) { field = v; if (::botao.isInitialized) mostrarBotao() }
 
     // Ponte JS -> app. Qualquer página pode chamar, então só aceita dados (nada executa).
+    // shortcut: uma página que embrulhe window.Hub antes do detector ainda pode ver o token; basta contra chamadas diretas.
+    private val token = java.util.UUID.randomUUID().toString()
     inner class Ponte {
-        @JavascriptInterface fun resultado(json: String) = runOnUiThread {
+        @JavascriptInterface fun resultado(t: String, json: String) = if (t != token) Unit else runOnUiThread {
             resultado = if (json.isEmpty()) null else runCatching { JSONObject(json) }.getOrNull()
             resultado?.let { r -> itemAtual(r)?.let { Guardado.assistiu(this@MainActivity, it) } }
         }
@@ -182,7 +184,7 @@ class MainActivity : Activity() {
     // onPageFinished pode disparar mais de uma vez: roda o detector só uma vez por página.
     private fun detectar(v: WebView) {
         detectada = v.url
-        v.evaluateJavascript("if(!window.__episodios){$detector\n;window.__episodios.then(r=>Hub.resultado(r?JSON.stringify(r):''),()=>Hub.resultado(''))}", null)
+        v.evaluateJavascript("if(!window.__episodios){$detector\n;window.__episodios.then(r=>Hub.resultado('$token',r?JSON.stringify(r):''),()=>Hub.resultado('$token',''))}", null)
     }
 
     override fun onActivityResult(req: Int, res: Int, data: android.content.Intent?) {
@@ -427,12 +429,12 @@ class MainActivity : Activity() {
         // Segurar: mover para o cofre / tirar dele.
         setOnLongClickListener { _ ->
             val dentro = Guardado.estaNoCofre(context, it)
-            val al = Alarme.de(context, it.optString("url"))
+            val al = Alarme.de(context, it)
             val alerta = if (al == null) "Avisar novo episódio".t() else "Remover alerta".t() + " (" + DIAS[al.optInt("dia") - 1].t() + " " + "%02d:%02d".format(al.optInt("hora"), al.optInt("min")) + ")"
             android.app.AlertDialog.Builder(context).setTitle(it.optString("titulo"))
                 .setItems(arrayOf((if (dentro) "Tirar do cofre" else "Mover para o cofre").t(), alerta)) { _, q ->
                     if (q == 0) { Guardado.alternarCofre(context, it); if (dentro) mostrarCofre() else mostrarInicio() }
-                    else if (al != null) { Alarme.remover(context, it.optString("url")); android.widget.Toast.makeText(context, "Alerta removido".t(), 0).show() }
+                    else if (al != null) { Alarme.remover(context, it); android.widget.Toast.makeText(context, "Alerta removido".t(), 0).show() }
                     else pedirAlerta(it)
                 }.show(); true
         }
@@ -445,7 +447,7 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 9)
         android.app.AlertDialog.Builder(this).setTitle("Em que dia sai o episódio?".t()).setItems(DIAS.map { d -> d.t() }.toTypedArray()) { _, d ->
             android.app.TimePickerDialog(this, { _, h, m ->
-                Alarme.definir(this, it.optString("titulo"), it.optString("url"), d + 1, h, m)
+                Alarme.definir(this, it, d + 1, h, m)
                 android.widget.Toast.makeText(this, "Alerta: %s às %02d:%02d".t().format(DIAS[d].t(), h, m), 1).show()
             }, 20, 0, true).show()
         }.show()

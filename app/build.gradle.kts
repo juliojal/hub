@@ -10,8 +10,9 @@ android {
         applicationId = "hub.navegador"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4"
+        // CI (GitHub Actions) define VERSAO_CODIGO/VERSAO_NOME por build; local usa o fixo.
+        versionCode = System.getenv("VERSAO_CODIGO")?.toIntOrNull() ?: 4
+        versionName = System.getenv("VERSAO_NOME") ?: "0.4"
     }
     // Chave de assinatura fora do código: keystore.properties (não compartilhe nem perca este arquivo e a chave).
     val chave = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use(::load) } }

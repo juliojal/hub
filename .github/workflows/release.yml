@@ -1,0 +1,35 @@
+name: Release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      VERSAO_NOME: 0.4.${{ github.run_number }}
+      VERSAO_CODIGO: ${{ 1000 + github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Chave de assinatura (dos Secrets)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_SENHA: ${{ secrets.KEY_SENHA }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > hub.jks
+          printf 'arquivo=hub.jks\nalias=%s\nsenha=%s\n' "$KEY_ALIAS" "$KEY_SENHA" > keystore.properties
+      - run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk retoma-$VERSAO_NOME.apk
+          gh release create "v$VERSAO_NOME" retoma-$VERSAO_NOME.apk --target "$GITHUB_SHA" \
+            --title "Retoma $VERSAO_NOME" --notes "$(git log -1 --pretty=%B)"
+      - if: always()
+        run: rm -f hub.jks keystore.properties

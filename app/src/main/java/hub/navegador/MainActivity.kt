@@ -47,6 +47,7 @@ class MainActivity : Activity() {
     override fun onCreate(estado: Bundle?) {
         super.onCreate(estado)
         Bloqueio.iniciar(applicationContext)
+        if (estado == null) Atualizar.verificar(this)
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true

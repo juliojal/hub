@@ -47,6 +47,7 @@ private val EN = mapOf(
     "Receita" to "Recipe", "Rende" to "Serves", "Ingredientes" to "Ingredients", "Modo de preparo" to "Method",
     "Sobre e privacidade" to "About & privacy", "Começar" to "Start",
     "Bem-vindo ao Retoma" to "Welcome to Retoma",
+    "Nova versão %s" to "New version %s", "Atualizar" to "Update", "Agora não" to "Not now", "Pular esta versão" to "Skip this version",
     "• Toque na casinha para voltar ao início; segure e arraste para o menu rápido.\n• Abra um site de episódios pelo Navegador: o Retoma monta a lista de temporadas para você.\n• Anúncios, rastreadores e pop-ups são bloqueados automaticamente." to
         "• Tap the house to go home; hold and drag for the quick menu.\n• Open an episode site in the Browser: Retoma builds the season list for you.\n• Ads, trackers and pop-ups are blocked automatically.")
 

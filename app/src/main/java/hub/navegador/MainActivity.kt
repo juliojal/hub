@@ -22,6 +22,7 @@ class MainActivity : Activity() {
     private lateinit var ia: View
     private lateinit var raiz: FrameLayout
     private var telaCheia: View? = null
+    private var gestos: View? = null
     private var arquivos: android.webkit.ValueCallback<Array<android.net.Uri>>? = null
     private var carregando = false
     private var detectada: String? = null
@@ -50,7 +51,7 @@ class MainActivity : Activity() {
             // Tela cheia do vídeo: cobre tudo, some a casinha e as barras do sistema.
             webChromeClient = object : android.webkit.WebChromeClient() {
                 override fun onShowCustomView(v: View, cb: CustomViewCallback) {
-                    telaCheia = v; raiz.addView(v, FrameLayout.LayoutParams(-1, -1)); raiz.fitsSystemWindows = false; casa.visibility = View.GONE; ia.visibility = View.GONE
+                    telaCheia = v; raiz.addView(v, FrameLayout.LayoutParams(-1, -1)); gestos = Gestos(this@MainActivity, web, v).also { raiz.addView(it, FrameLayout.LayoutParams(-1, -1)) }; raiz.fitsSystemWindows = false; casa.visibility = View.GONE; ia.visibility = View.GONE
                     window.insetsController?.hide(android.view.WindowInsets.Type.systemBars())
                     requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                     // Notificação de "tocando em segundo plano" (Android 13+ pede permissão); pergunta uma vez só.
@@ -65,7 +66,9 @@ class MainActivity : Activity() {
                 override fun onGeolocationPermissionsShowPrompt(origem: String, cb: android.webkit.GeolocationPermissions.Callback) =
                     perguntar(android.net.Uri.parse(origem).host, "sua localização".t(), arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) { cb.invoke(origem, it, false) }
                 override fun onHideCustomView() {
-                    telaCheia?.let(raiz::removeView); telaCheia = null; raiz.fitsSystemWindows = true; ia.visibility = View.VISIBLE; atualizarCasa()
+                    telaCheia?.let(raiz::removeView); gestos?.let(raiz::removeView); gestos = null; telaCheia = null;
+                    window.attributes = window.attributes.apply { screenBrightness = -1f } // volta ao brilho do sistema
+                    raiz.fitsSystemWindows = true; ia.visibility = View.VISIBLE; atualizarCasa()
                     window.insetsController?.show(android.view.WindowInsets.Type.systemBars())
                     requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 }

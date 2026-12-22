@@ -29,6 +29,7 @@ class MainActivity : Activity() {
     private lateinit var titulo: android.widget.TextView
     private lateinit var inicio: android.widget.ScrollView
     private lateinit var botao: Button
+    private lateinit var receita: Button
     private val detector by lazy { assets.open("detector.js").bufferedReader().readText() }
     var resultado: JSONObject? = null // último resultado do detector
         set(v) { field = v; if (::botao.isInitialized) mostrarBotao() }
@@ -75,7 +76,7 @@ class MainActivity : Activity() {
             }
             webViewClient = object : WebViewClient() {
                 var erro = false // página principal respondeu 4xx/5xx: não procura episódios nela
-                override fun onPageStarted(v: WebView, url: String, f: android.graphics.Bitmap?) { resultado = null; erro = false; carregando = true }
+                override fun onPageStarted(v: WebView, url: String, f: android.graphics.Bitmap?) { resultado = null; erro = false; carregando = true; receita.visibility = View.GONE; v.keepScreenOn = false }
                 override fun onReceivedError(v: WebView, req: android.webkit.WebResourceRequest, err: android.webkit.WebResourceError) {
                     if (req.isForMainFrame) { erro = true; v.telaErro(req.url.toString(), "Não foi possível abrir a página".t(), "Verifique sua conexão ou se o endereço está certo.".t() + " (" + err.description + ")") }
                 }
@@ -121,6 +122,7 @@ class MainActivity : Activity() {
                     carregando = false
                     if (erro) return
                     detectar(v)
+                    v.evaluateJavascript(ACHAR_RECEITA) { if (v.url == url) receita.visibility = if (it == "true") View.VISIBLE else View.GONE }
                 }
             }
             setDownloadListener { url, ua, disp, mime, _ -> baixar(url, ua, disp, mime) }
@@ -129,9 +131,16 @@ class MainActivity : Activity() {
             isAllCaps = false; setTextColor(android.graphics.Color.WHITE); elevation = 12f
             background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFFE53935.toInt()); cornerRadius = 80f }
             setPadding(48, 0, 48, 0); visibility = View.GONE; setOnClickListener { abrirGaleria() } }
+        // Receita na página: abre a tela limpa e mantém a tela acesa enquanto cozinha.
+        receita = Button(this).apply {
+            isAllCaps = false; setTextColor(android.graphics.Color.WHITE); elevation = 12f; text = "🍳 " + "Receita".t()
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFFFB8C00.toInt()); cornerRadius = 80f }
+            setPadding(48, 0, 48, 0); visibility = View.GONE
+            setOnClickListener { web.evaluateJavascript(modoReceita()) { if (it == "true") { visibility = View.GONE; web.keepScreenOn = true } } } }
         val area = FrameLayout(this).apply {
             addView(web, FrameLayout.LayoutParams(-1, -1))
             addView(botao, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, 32, 48) })
+            addView(receita, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins(32, 0, 0, 48) })
         }
         casa = botaoCasa(this) { mostrarInicio() }
         titulo = android.widget.TextView(this).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; setTextColor(android.graphics.Color.WHITE); textSize = 15f }

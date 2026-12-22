@@ -44,6 +44,7 @@ private val EN = mapOf(
     "Remover alerta" to "Remove alert", "Alerta removido" to "Alert removed", "Em que dia sai o episódio?" to "Which day does the episode come out?",
     "Alerta: %s às %02d:%02d" to "Alert: %s at %02d:%02d", "Domingo" to "Sunday", "Segunda" to "Monday", "Terça" to "Tuesday",
     "Quarta" to "Wednesday", "Quinta" to "Thursday", "Sexta" to "Friday", "Sábado" to "Saturday",
+    "Receita" to "Recipe", "Rende" to "Serves", "Ingredientes" to "Ingredients", "Modo de preparo" to "Method",
     "Sobre e privacidade" to "About & privacy", "Começar" to "Start",
     "Bem-vindo ao Hub" to "Welcome to Hub",
     "• Toque na casinha para voltar ao início; segure e arraste para o menu rápido.\n• Abra um site de episódios pelo Navegador: o Hub monta a lista de temporadas para você.\n• Anúncios, rastreadores e pop-ups são bloqueados automaticamente." to

@@ -100,7 +100,9 @@ fun bloqueado(host: String?): Boolean {
 }
 
 private val VAZIO get() = android.webkit.WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
-fun respostaBloqueio(req: android.webkit.WebResourceRequest) = if (bloqueado(req.url.host)) VAZIO else null
+// Contador real de pedidos bloqueados (chamado na thread de rede do WebView, por isso atômico).
+val bloqueados = java.util.concurrent.atomic.AtomicLong()
+fun respostaBloqueio(req: android.webkit.WebResourceRequest) = if (bloqueado(req.url.host)) { bloqueados.incrementAndGet(); VAZIO } else null
 
 // Remove parâmetros de rastreio (utm_*, fbclid, gclid...) sem mexer no resto do endereço.
 private val RASTREIO = Regex("^(utm_.*|fbclid|gclid|dclid|msclkid|mc_eid|igshid|yclid|_hsenc|_hsmi|si)$")

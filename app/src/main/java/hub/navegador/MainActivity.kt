@@ -154,6 +154,8 @@ class MainActivity : Activity() {
             addView(casa, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(16) })
             ia = balaoIA(this@MainActivity) { if (inicio.visibility == View.VISIBLE) null else web.url }
             addView(ia, FrameLayout.LayoutParams(dp(50), dp(50), Gravity.BOTTOM or Gravity.END).apply { bottomMargin = dp(96); marginEnd = dp(16) })
+            barra = barraInferior()
+            addView(barra, FrameLayout.LayoutParams(-1, dp(64), Gravity.BOTTOM))
             raiz = this
         })
         instalarRadial(casa, raiz) { escolher(it.nome) }
@@ -215,47 +217,123 @@ class MainActivity : Activity() {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun texto(t: String, tam: Float, cor: Int = android.graphics.Color.WHITE) = android.widget.TextView(this).apply { text = t.t(); textSize = tam; setTextColor(cor) }
 
-    // Tela inicial estilo IPTV: blocos de atalho + continuar assistindo (nada de sites de anime fixos).
+    // Tela inicial: busca, contadores reais, pílulas de categoria, continuar e catálogo (nada de sites fixos).
+    private val CATALOGO = listOf( // nome, descrição, categoria
+        Triple("YouTube", "Vídeos sem anúncios, áudio em segundo plano", "Vídeos"),
+        Triple("Navegador", "Qualquer site, sem rastreio", "Web"),
+        Triple("Favoritos", "Suas séries marcadas", "Séries"),
+        Triple("Histórico", "Todos os episódios vistos", "Séries"),
+        Triple("Salvos", "Páginas guardadas em grupos", "Leitura"),
+        Triple("Ferramentas", "Leitura, timer, PDF e mais", "Ferramentas"))
+    private var busca: android.widget.EditText? = null
+
     private fun mostrarInicio() {
-        val col = coluna("Hub")
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(20), dp(16), dp(96)); isFocusableInTouchMode = true }
         val hist = Guardado.visiveis(this, "historico")
-        val blocos = OPCOES.filter { it.nome != "Início" && it.nome != "Ferramentas" }
-        var ordem = 0
-        for (par in blocos.chunked(2)) col.addView(LinearLayout(this).apply {
-            for (o in par) addView(bloco(o, ordem++), LinearLayout.LayoutParams(0, dp(132), 1f).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
-        secao(col, "Continuar assistindo", hist) { "T" + it.opt("temporada") + " · ep " + numTxt(it.opt("n")) }
+        // Cabeçalho: marca + tamanho real do APK instalado.
+        col.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(texto("HUB", 30f).apply { typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL); letterSpacing = 0.04f })
+            val kb = java.io.File(applicationInfo.sourceDir).length() / 1024
+            addView(pilula("Ultra leve".t() + " · " + kb + " KB", 0xFF1F2A3A.toInt(), 0xFF7FB2FF.toInt()), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4); bottomMargin = dp(16) })
+        // Busca: endereço ou termo, Enter abre.
+        busca = android.widget.EditText(this).apply {
+            hint = "Buscar ou digitar URL".t(); setHintTextColor(0xFF7A8494.toInt()); setTextColor(android.graphics.Color.WHITE); textSize = 15f
+            setSingleLine(); imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
+            inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI or android.text.InputType.TYPE_CLASS_TEXT
+            setPadding(dp(20), 0, dp(20), 0)
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF1E232B.toInt()); cornerRadius = dp(26).toFloat() }
+            setOnEditorActionListener { v, _, _ -> val q = v.text.toString().trim(); if (q.isNotEmpty()) { esconderTeclado(v); abrir(q) }; true }
+        }
+        col.addView(busca, LinearLayout.LayoutParams(-1, dp(52)))
+        // Contadores: só números medidos no aparelho.
+        val p = getSharedPreferences("hub", MODE_PRIVATE)
+        val total = p.getLong("bloqueados", 0) + bloqueados.get()
+        // shortcut: dados economizados = bloqueios × 25 KB (média estimada); medir bytes reais exigiria proxy.
+        val mb = total * 25 / 1024
+        col.addView(LinearLayout(this).apply {
+            addView(contador("%,d".format(total), "Bloqueados".t(), 0xFFFF6B6B.toInt()), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(10) })
+            addView(contador("≈ " + mb + " MB", "Economizados".t(), 0xFF4CD1A0.toInt()), LinearLayout.LayoutParams(0, -2, 1f))
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        // Continuar de onde parou.
+        if (hist.isNotEmpty()) {
+            secao(col, "Continuar de onde parou", hist.take(10)) { "T" + it.opt("temporada") + " · ep " + numTxt(it.opt("n")) }
+            col.addView(texto("Ver histórico →", 13f, 0xFF7FB2FF.toInt()).apply { setPadding(0, dp(10), 0, dp(4)); setOnClickListener { escolher("Histórico") } })
+        }
+        // Catálogo com filtro por pílulas.
+        col.addView(texto("Catálogo do Hub", 19f).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(28); bottomMargin = dp(10) })
+        val grade = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val pilulas = LinearLayout(this)
+        val cats = listOf("Tudo") + CATALOGO.map { it.third }.distinct()
+        fun filtrar(cat: String) {
+            for (i in 0 until pilulas.childCount) (pilulas.getChildAt(i) as android.widget.TextView).let { v ->
+                val sel = v.tag == cat
+                (v.background as android.graphics.drawable.GradientDrawable).setColor(if (sel) 0xFF2E6BFF.toInt() else 0xFF1E232B.toInt())
+                v.setTextColor(if (sel) android.graphics.Color.WHITE else 0xFFB0B8C4.toInt())
+            }
+            grade.removeAllViews()
+            var ordem = 0
+            for (par in CATALOGO.filter { cat == "Tudo" || it.third == cat }.chunked(2)) grade.addView(LinearLayout(this).apply {
+                for (c in par) addView(bloco(c, ordem++), LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) })
+                if (par.size == 1) addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { setMargins(dp(5), 0, dp(5), 0) })
+            }, LinearLayout.LayoutParams(-1, -2))
+        }
+        for (c in cats) pilulas.addView(pilula(c.t(), 0, 0).apply { tag = c; setPadding(dp(16), dp(8), dp(16), dp(8)); setOnClickListener { filtrar(c) } }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+        col.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(pilulas) }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        col.addView(grade, LinearLayout.LayoutParams(-1, -2))
+        filtrar("Tudo")
         col.addView(texto("Cofre", 13f, 0xFF888888.toInt()).apply {
             setPadding(0, dp(12), 0, 0); setOnClickListener { abrirCofre() }
-        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(36) })
+        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(28) })
         col.addView(texto("Sobre e privacidade", 13f, 0xFF888888.toInt()).apply {
             setPadding(0, dp(12), 0, dp(12)); setOnClickListener { inicio.visibility = View.GONE; atualizarCasa(); web.loadUrl("file:///android_asset/sobre.html") }
         }, LinearLayout.LayoutParams(-2, -2))
-        if (hist.isEmpty()) col.addView(texto("Abra um episódio pelo Navegador: o Hub monta a lista de episódios e guarda aqui onde você parou.", 14f, 0xFFAAAAAA.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(28) })
         exibir(col)
     }
 
-    // Bloco do menu: degradê fixo (desenhado uma vez), ícone em traço, toque com ripple e leve encolher.
-    private fun bloco(o: Opcao, i: Int) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; gravity = Gravity.START or Gravity.BOTTOM; setPadding(dp(16), dp(14), dp(16), dp(14))
+    private fun esconderTeclado(v: View) { v.clearFocus(); getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(v.windowToken, 0) }
+
+    private fun pilula(t: String, fundo: Int, cor: Int) = android.widget.TextView(this).apply {
+        text = t; textSize = 12f; setTextColor(cor); setPadding(dp(10), dp(4), dp(10), dp(4))
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        background = android.graphics.drawable.GradientDrawable().apply { setColor(fundo); cornerRadius = dp(20).toFloat() }
+    }
+
+    private fun contador(valor: String, rotulo: String, cor: Int) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12))
+        background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF1A1F27.toInt()); cornerRadius = dp(16).toFloat() }
+        addView(android.widget.TextView(context).apply { text = valor; textSize = 20f; setTextColor(cor); typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL) })
+        addView(android.widget.TextView(context).apply { text = rotulo; textSize = 12f; setTextColor(0xFF9AA3AF.toInt()) })
+    }
+
+    // Cartão do catálogo: fundo escuro, quadrado colorido com ícone, título, descrição e etiqueta.
+    private fun bloco(c: Triple<String, String, String>, i: Int) = LinearLayout(this).apply {
+        val o = OPCOES.first { it.nome == c.first }
+        orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(14), dp(14), dp(14))
         isClickable = true; isFocusable = true; contentDescription = o.nome.t()
-        val forma = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(clarear(o.cor), o.cor, escurecer(o.cor))).apply { cornerRadius = dp(22).toFloat() }
-        background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF), forma, null)
-        elevation = dp(4).toFloat()
-        addView(View(context).apply { background = Icone(o.nome) }, LinearLayout.LayoutParams(dp(34), dp(34)))
+        val forma = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF1A1F27.toInt()); cornerRadius = dp(20).toFloat() }
+        background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22FFFFFF), forma, null)
+        addView(View(context).apply {
+            background = android.graphics.drawable.LayerDrawable(arrayOf(
+                android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(clarear(o.cor), escurecer(o.cor))).apply { cornerRadius = dp(12).toFloat() },
+                Icone(o.nome))).apply { setLayerInset(1, dp(8), dp(8), dp(8), dp(8)) }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        addView(texto(o.nome, 16f).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
+        addView(texto(c.second, 12f, 0xFF9AA3AF.toInt()).apply { maxLines = 2 }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
         addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
-        addView(texto(o.nome, 17f).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) })
+        addView(pilula(c.third.t(), (o.cor and 0x00FFFFFF) or 0x33000000, clarear(clarear(o.cor))), LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10) })
         setOnTouchListener { v, e ->
             when (e.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> v.animate().scaleX(0.95f).scaleY(0.95f).setDuration(90).start()
+                android.view.MotionEvent.ACTION_DOWN -> v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90).start()
                 android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> v.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(android.view.animation.OvershootInterpolator(2.5f)).start()
             }
             false
         }
         setOnClickListener { escolher(o.nome) }
         // Entrada em cascata: só alpha/translação (GPU).
-        alpha = 0f; translationY = dp(24).toFloat()
-        animate().alpha(1f).translationY(0f).setStartDelay(40L * i).setDuration(380).setInterpolator(android.view.animation.DecelerateInterpolator(2.2f)).start()
+        alpha = 0f; translationY = dp(20).toFloat()
+        animate().alpha(1f).translationY(0f).setStartDelay(40L * i).setDuration(340).setInterpolator(android.view.animation.DecelerateInterpolator(2.2f)).start()
     }
 
     private fun coluna(nome: String) = LinearLayout(this).apply {
@@ -263,7 +341,27 @@ class MainActivity : Activity() {
         addView(texto(nome, 34f).apply { typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL); letterSpacing = -0.02f }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8); bottomMargin = dp(18) })
     }
     private fun exibir(v: View) { inicio.removeAllViews(); inicio.addView(v); inicio.scrollTo(0, 0); if (inicio.visibility != View.VISIBLE) { inicio.alpha = 0f; inicio.animate().alpha(1f).setDuration(180).start() }; inicio.visibility = View.VISIBLE; emLista = v.tag == "lista"; atualizarCasa() }
-    private fun atualizarCasa() { casa.visibility = if (telaCheia == null && (inicio.visibility != View.VISIBLE || emLista)) View.VISIBLE else View.GONE }
+    private fun atualizarCasa() {
+        casa.visibility = if (telaCheia == null && (inicio.visibility != View.VISIBLE || emLista)) View.VISIBLE else View.GONE
+        barra.visibility = if (telaCheia == null && inicio.visibility == View.VISIBLE && !emLista) View.VISIBLE else View.GONE
+    }
+    private lateinit var barra: LinearLayout
+    // Barra inferior do início: Hub, Buscar, Salvos, Menu.
+    private fun barraInferior() = LinearLayout(this).apply {
+        setBackgroundColor(0xFF101318.toInt()); elevation = dp(8).toFloat()
+        for ((rot, ic, acao) in listOf<Triple<String, String, () -> Unit>>(
+            Triple("Hub", "Início", { mostrarInicio() }),
+            Triple("Buscar", "Navegador", { busca?.let { it.requestFocus(); getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(it, 0) } }),
+            Triple("Salvos", "Salvos", { mostrarSalvos() }),
+            Triple("Menu", "Ferramentas", { ferramentas() })))
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; contentDescription = rot.t()
+                background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22FFFFFF), null, null)
+                addView(View(context).apply { background = Icone(ic) }, LinearLayout.LayoutParams(dp(24), dp(24)))
+                addView(texto(rot, 11f, 0xFFB0B8C4.toInt()), LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(3) })
+                setOnClickListener { acao() }
+            }, LinearLayout.LayoutParams(0, -1, 1f))
+    }
     private var emLista = false
 
     // Favoritos/Histórico em tela cheia: grade de capas.
@@ -477,6 +575,7 @@ class MainActivity : Activity() {
     // shortcut: só vê <video>/<audio> da página principal, não de iframes de outro site; se faltar, injetar em todos os frames.
     override fun onStop() {
         super.onStop()
+        getSharedPreferences("hub", MODE_PRIVATE).let { p -> p.edit().putLong("bloqueados", p.getLong("bloqueados", 0) + bloqueados.getAndSet(0)).apply() }
         Tocando.controle = { tocar -> web.evaluateJavascript(if (tocar) "document.querySelectorAll('video,audio').forEach(function(m){if(m.currentTime>0&&!m.ended)m.play()})" else PAUSAR, null) }
         web.evaluateJavascript("[].some.call(document.querySelectorAll('video,audio'),function(m){return !m.paused&&!m.ended})") {
             if (it == "true" && !isChangingConfigurations) Tocando.iniciar(applicationContext, web.title ?: "")

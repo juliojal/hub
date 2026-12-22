@@ -34,6 +34,12 @@ private val EN = mapOf(
     "Grupo: %s ▾" to "Group: %s ▾", "Grupo" to "Group", "+ Novo grupo" to "+ New group", "Novo grupo" to "New group", "Ex.: Receitas" to "e.g. Recipes",
     "Criar" to "Create", "Salvo em %s" to "Saved to %s", "Compartilhar" to "Share", "Apagar" to "Delete", "Opções" to "Options",
     "Toque no + no topo de qualquer página para salvá-la aqui." to "Tap + at the top of any page to save it here.",
+    "Ultra leve" to "Ultra light", "Buscar ou digitar URL" to "Search or type URL", "Bloqueados" to "Blocked", "Economizados" to "Saved data",
+    "Continuar de onde parou" to "Pick up where you left off", "Ver histórico →" to "See history →", "Catálogo do Hub" to "Hub catalog",
+    "Tudo" to "All", "Vídeos" to "Videos", "Séries" to "Series", "Leitura" to "Reading", "Buscar" to "Search", "Menu" to "Menu",
+    "Vídeos sem anúncios, áudio em segundo plano" to "Ad-free videos, background audio", "Qualquer site, sem rastreio" to "Any site, no tracking",
+    "Suas séries marcadas" to "Your bookmarked series", "Todos os episódios vistos" to "Every episode watched",
+    "Páginas guardadas em grupos" to "Pages saved in groups", "Leitura, timer, PDF e mais" to "Reading, timer, PDF and more",
     "Sobre e privacidade" to "About & privacy", "Começar" to "Start",
     "Bem-vindo ao Hub" to "Welcome to Hub",
     "• Toque na casinha para voltar ao início; segure e arraste para o menu rápido.\n• Abra um site de episódios pelo Navegador: o Hub monta a lista de temporadas para você.\n• Anúncios, rastreadores e pop-ups são bloqueados automaticamente." to

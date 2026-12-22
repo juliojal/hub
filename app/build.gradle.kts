@@ -10,8 +10,8 @@ android {
         applicationId = "hub.navegador"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 4
+        versionName = "0.4"
     }
     // Chave de assinatura fora do código: keystore.properties (não compartilhe nem perca este arquivo e a chave).
     val chave = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use(::load) } }
